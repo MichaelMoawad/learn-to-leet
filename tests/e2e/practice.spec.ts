@@ -31,13 +31,12 @@ test('the list shows all 75 problems, grouped, with filters', async ({ page }) =
   await expect(page.getByTestId('practice-solved')).toHaveText('0 / 75 solved');
   await expect(page.getByRole('heading', { level: 2, name: 'Array' })).toBeVisible();
 
-  // Ready problems are links; the rest say Coming soon and are not.
+  // Every problem is ready: all 75 rows are links and none say Coming soon.
   await expect(page.getByRole('link', { name: /Rotate Image/ })).toHaveAttribute('href', '/practice/rotate-image');
   await expect(page.getByRole('link', { name: /Two Sum/ })).toHaveAttribute('href', '/practice/two-sum');
-  const notReady = page.locator('[data-testid="practice-row"][data-ready="false"]');
-  expect(await notReady.count()).toBeGreaterThan(0);
-  await expect(notReady.first().getByRole('link')).toHaveCount(0);
-  await expect(notReady.first()).toContainText('Coming soon');
+  await expect(page.locator('[data-testid="practice-row"][data-ready="false"]')).toHaveCount(0);
+  await expect(page.getByTestId('practice-row').getByRole('link')).toHaveCount(75);
+  await expect(page.getByText('Coming soon')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Hard', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Hard', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -87,9 +86,10 @@ test('a lesson-backed problem links to its lesson', async ({ page }) => {
 
 test('prev and next follow the list, and unknown slugs are a 404', async ({ page }) => {
   await page.goto('/practice/contains-duplicate');
-  await expect(page.getByRole('link', { name: 'Previous problem: Two Sum' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Previous problem: Best Time to Buy and Sell Stock' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Next problem: Product of Array Except Self' })).toBeVisible();
   await page.getByRole('link', { name: /^Next problem:/ }).click();
-  await expect(page).toHaveURL(/\/practice\/(?!contains-duplicate)/);
+  await expect(page).toHaveURL(/\/practice\/product-of-array-except-self$/);
   await page.getByRole('link', { name: '‹ All problems' }).click();
   await expect(page).toHaveURL(/\/practice$/);
 

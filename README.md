@@ -21,7 +21,8 @@ On a phone the visual and the code get their own tabs:
 
 - 15 lessons in 8 modules, each 8 or 9 steps with prev/next, a progress bar and a recap.
 - An animated isometric visual per step: arrays with pointers, hash maps, stacks, queues, linked lists, trees, graphs and grids.
-- A code sandbox in every lesson: editor, Run button, per-test pass or fail, hints and a reference solution.
+- A code sandbox in every lesson: editor, Run button, per-test pass or fail, a Console for `print` and `console.log` output, hints and a reference solution.
+- A Practice section with all of the Blind 75, grouped by topic, each problem with its own tests in Python and JS / TS. Problems that have a lesson link to it.
 - Python (Pyodide) and JS / TS (Web Worker). Code runs off the main thread, so the page never freezes.
 - Pixel art throughout, with a mascot called Leet.
 - Phone layout, keyboard navigation and a reduced-motion mode.
