@@ -3,6 +3,7 @@ import type { Lesson } from '../content/schema';
 import { Chip, difficultyTone } from '../ui/Chip';
 import { lessonPosition } from '../app/course';
 import { MotionToggle } from './MotionToggle';
+import { SectionSwitch } from '../ui/SectionSwitch';
 
 export function LessonHeader({ lesson, onOpenCourse }: { lesson: Lesson; onOpenCourse(): void }) {
   const { module, n, of } = lessonPosition(lesson.slug);
@@ -12,6 +13,7 @@ export function LessonHeader({ lesson, onOpenCourse }: { lesson: Lesson; onOpenC
         <Link to="/" className="glow-cyan font-display text-base leading-none font-bold whitespace-nowrap text-text max-lg:inline-flex max-lg:min-h-10 max-lg:items-center sm:text-lg">
           Learn to Leet
         </Link>
+        <SectionSwitch current="lessons" className="order-last lg:order-none" />
         <p className="order-last w-full min-w-0 truncate text-sm text-text-dim lg:order-none lg:w-auto">
           {module && <span>{module.title}</span>}
           {module && <span aria-hidden="true" className="px-2 text-line-bright">/</span>}

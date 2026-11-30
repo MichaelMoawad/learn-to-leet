@@ -37,17 +37,23 @@ export function runPython(py: PyRuntime, req: RunRequest, emit: Emit): void {
   const { compile, test } = prepared.get(py)!;
   const { runId } = req;
 
-  const compileError = String(compile(req.code, req.entry));
+  const compileError = String(compile(req.code, req.entry, !!(req.design || req.codec)));
   if (compileError) {
     const err = JSON.parse(compileError) as ErrorInfo;
     emit({ type: 'compile-error', runId, message: err.message, line: err.line });
     return;
   }
 
-  const kinds = JSON.stringify(req.params.map((p) => p.type));
+  const spec = JSON.stringify({
+    kinds: req.params.map((p) => p.type),
+    returns: req.returns,
+    inPlace: req.inPlace ?? null,
+    design: req.design ?? null,
+    codec: req.codec ?? null,
+  });
   req.tests.forEach((t, index) => {
     emit({ type: 'test-start', runId, index });
-    const out = JSON.parse(String(test(JSON.stringify(t.args), kinds, req.returns))) as TestOut;
+    const out = JSON.parse(String(test(JSON.stringify(t.args), spec))) as TestOut;
     const ms = Math.round(out.ms * 100) / 100;
     if (out.ok) emit({ type: 'test-end', runId, index, ok: true, actualJson: out.actualJson, stdout: out.stdout, ms });
     else emit({ type: 'test-end', runId, index, ok: false, error: out.error, stdout: out.stdout, ms });

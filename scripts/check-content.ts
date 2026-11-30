@@ -1,23 +1,30 @@
 // npm run check-content [slug]  (SPEC 4.6)
-// The definition of done for every lesson: schema and size rules, copy rules, references, and
-// both reference solutions passing while both starters compile and fail. Python runs through the
-// `pyodide` npm package, JS / TS through Sucrase, both through the same harness as the browser.
-// Lesson files are loaded from disk because import.meta.glob only exists inside Vite.
+// The definition of done for every lesson and practice problem: schema and size rules, copy rules,
+// references, and both reference solutions passing while both starters compile and fail. Python
+// runs through the `pyodide` npm package, JS / TS through Sucrase, both through the same harness as
+// the browser. Lesson and practice files are loaded from disk because import.meta.glob only exists
+// inside Vite. The slug argument may name a lesson or a practice problem.
 // Scene bounds: every lesson's composed scenes (Leet included) must fit 480 by 480 px at scale 1
 // (SPEC 3.1 rule 4), measured with the engine's own visual/compose.ts.
-import { readdir } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
-import type { CellInput, Challenge, Json, Language, Lesson, Pointer, Scene, Step, Structure } from '../src/content/schema.ts';
+import type { CellInput, Challenge, Json, Language, Lesson, Pointer, PracticeProblem, Scene, Step, Structure, ValueType } from '../src/content/schema.ts';
 import { allLessonSlugs } from '../src/content/modules.ts';
-import type { FromWorker, RunRequest, TestEndMessage } from '../src/sandbox/protocol.ts';
-import { compareValues, judge } from '../src/sandbox/compare.ts';
+import { manifest, type PracticeEntry } from '../src/content/practice/manifest.ts';
+import { buildRequest, type FromWorker, type TestEndMessage } from '../src/sandbox/protocol.ts';
+import { compareValues, jsonEqual, judge, validators } from '../src/sandbox/compare.ts';
 import { runJs } from '../src/sandbox/harness/js.ts';
 import { runPython, type PyRuntime } from '../src/sandbox/harness/python.ts';
 import { composeLesson } from '../src/visual/compose.ts';
 import { scenesForLesson } from '../src/lesson/scenes.ts';
 
-const lessonsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/content/lessons');
+const contentDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/content');
+const lessonsDir = path.join(contentDir, 'lessons');
+const practiceDir = path.join(contentDir, 'practice');
+const PRACTICE_SKIP = new Set(['index.ts', 'manifest.ts']);
+const EM_DASH = '\u2014';
+const EN_DASH = '\u2013';
 
 // ---------- helpers ----------
 
@@ -210,7 +217,8 @@ function checkChallenge(c: Challenge, lesson: Lesson, out: string[]): void {
   for (const l of langs) {
     if (!IDENT.test(c.entry[l] ?? '')) out.push(`challenge: entry.${l} "${c.entry[l]}" is not a valid name`);
   }
-  if (c.compare && !['exact', 'anyOrder', 'anyOrderNested'].includes(c.compare)) out.push(`challenge: unknown compare "${c.compare}"`);
+  if (c.compare && (typeof c.compare !== 'string' || !['exact', 'anyOrder', 'anyOrderNested'].includes(c.compare))) out.push(`challenge: unknown compare ${JSON.stringify(c.compare)}`);
+  if (c.inPlace !== undefined || c.design || c.codec) out.push('challenge: inPlace, design and codec are for practice problems only');
   if (c.tests.length < 5 || c.tests.length > 8) out.push(`challenge: ${c.tests.length} tests, needs 5 to 8`);
   if (c.hints.length < 2 || c.hints.length > 3) out.push(`challenge: ${c.hints.length} hints, needs 2 or 3`);
   if (c.timeoutMs !== undefined && !(c.timeoutMs > 0)) out.push('challenge: timeoutMs must be positive');
@@ -274,7 +282,7 @@ function checkLesson(lesson: Lesson, slug: string): string[] {
 
   // Copy rules.
   eachString(lesson, '', (s, at) => {
-    if (s.includes('—')) out.push(`${at}: contains an em dash`);
+    if (s.includes(EM_DASH)) out.push(`${at}: contains an em dash`);
     if (/leetify/i.test(s)) out.push(`${at}: contains "Leetify"`);
     // Test data may legitimately be empty (an empty input string), copy may not.
     if (!s.trim() && !at.startsWith('challenge.tests')) out.push(`${at}: empty string`);
@@ -309,7 +317,7 @@ interface Outcome {
 }
 
 async function runCode(language: Language, code: string, c: Challenge): Promise<Outcome> {
-  const req: RunRequest = { type: 'run', runId: 1, code, entry: c.entry[language], params: c.params, returns: c.returns, tests: c.tests };
+  const req = buildRequest(c, language, code, 1);
   const msgs: FromWorker[] = [];
   const emit = (m: FromWorker) => msgs.push(m);
   if (language === 'python') runPython(await getPyodide(), req, emit);
@@ -328,7 +336,7 @@ async function runCode(language: Language, code: string, c: Challenge): Promise<
   return { passed, total: c.tests.length, failures };
 }
 
-async function checkCode(lesson: Lesson): Promise<{ problems: string[]; summary: string }> {
+async function checkCode(lesson: { challenge: Challenge }): Promise<{ problems: string[]; summary: string }> {
   const problems: string[] = [];
   const parts: string[] = [];
   const label: Record<Language, string> = { python: 'py', typescript: 'ts' };
@@ -344,43 +352,328 @@ async function checkCode(lesson: Lesson): Promise<{ problems: string[]; summary:
   return { problems, summary: parts.join('; ') };
 }
 
+// ---------- practice problems ----------
+
+const VALUE_TYPES: ValueType[] = ['json', 'linkedList', 'tree', 'cycleList', 'linkedListArray', 'graph', 'treeNodeRef'];
+const PY_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const isObj = (v: Json): v is { [k: string]: Json } => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** Why an argument does not fit its value type, or null when it does. */
+function argProblem(type: ValueType, v: Json, all: Json[], params: Challenge['params']): string | null {
+  switch (type) {
+    case 'json':
+      return null;
+    case 'linkedList':
+      return Array.isArray(v) && v.every((x) => x !== null) ? null : 'must be an array of values';
+    case 'tree':
+      return Array.isArray(v) ? null : 'must be a level-order array';
+    case 'cycleList': {
+      if (!isObj(v) || !Array.isArray(v.values) || typeof v.pos !== 'number' || Object.keys(v).length !== 2) return 'must be { values: [...], pos: n }';
+      const n = v.values.length;
+      return Number.isInteger(v.pos) && v.pos >= -1 && v.pos < n ? null : `pos ${v.pos} must be -1 or an index into values`;
+    }
+    case 'linkedListArray':
+      return Array.isArray(v) && v.every((x) => Array.isArray(x)) ? null : 'must be an array of arrays';
+    case 'graph': {
+      if (!Array.isArray(v) || !v.every((x) => Array.isArray(x))) return 'must be an adjacency list (array of arrays)';
+      const adj = v as Json[][];
+      for (let i = 0; i < adj.length; i++) {
+        const seen = new Set<number>();
+        for (const m of adj[i]) {
+          if (typeof m !== 'number' || !Number.isInteger(m) || m < 1 || m > adj.length) return `node ${i + 1} lists neighbor ${JSON.stringify(m)}, not 1 to ${adj.length}`;
+          if (m === i + 1) return `node ${i + 1} lists itself`;
+          if (seen.has(m)) return `node ${i + 1} lists ${m} twice`;
+          seen.add(m);
+          if (!(adj[m - 1] as number[]).includes(i + 1)) return `edge ${i + 1} to ${m} is not listed both ways`;
+        }
+      }
+      return null;
+    }
+    case 'treeNodeRef': {
+      if (v === null) return null;
+      const t = params.findIndex((p) => p.type === 'tree');
+      if (t < 0) return 'needs a tree param to point into';
+      const values = all[t];
+      return Array.isArray(values) && values.filter((x) => x === v).length === 1 ? null : `value ${JSON.stringify(v)} must appear exactly once in ${params[t].name}`;
+    }
+  }
+}
+
+/** "a = [1, 2], b = 3" -> { a: [1, 2], b: 3 }. Throws when a part is not `name = JSON`. */
+function parseExampleInput(text: string): Record<string, Json> {
+  const parts: string[] = [];
+  let depth = 0;
+  let quote = false;
+  let from = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === '\\') i++;
+      else if (ch === '"') quote = false;
+      continue;
+    }
+    if (ch === '"') quote = true;
+    else if ('[{('.includes(ch)) depth++;
+    else if (']})'.includes(ch)) depth--;
+    else if (ch === ',' && depth === 0 && /^\s*[A-Za-z_]\w*\s*=(?!=)/.test(text.slice(i + 1))) {
+      parts.push(text.slice(from, i));
+      from = i + 1;
+    }
+  }
+  parts.push(text.slice(from));
+  const out: Record<string, Json> = {};
+  for (const part of parts) {
+    const m = /^\s*([A-Za-z_]\w*)\s*=\s*([\s\S]*)$/.exec(part);
+    if (!m) throw new Error(`"${part.trim()}" is not name = value`);
+    try {
+      out[m[1]] = JSON.parse(m[2]) as Json;
+    } catch {
+      throw new Error(`${m[1]} = ${m[2].trim()} is not JSON`);
+    }
+  }
+  return out;
+}
+
+/** The test args an example's input describes. A cycleList param reads `head = [..], pos = n`. */
+function exampleArgs(text: string, params: Challenge['params']): Json[] {
+  const named = parseExampleInput(text);
+  const used = new Set<string>();
+  const args = params.map((p) => {
+    if (!(p.name in named)) throw new Error(`no ${p.name}`);
+    used.add(p.name);
+    if (p.type !== 'cycleList') return named[p.name];
+    if (!('pos' in named)) throw new Error('a cycle list example needs pos = n');
+    used.add('pos');
+    return { values: named[p.name], pos: named.pos };
+  });
+  const extra = Object.keys(named).filter((k) => !used.has(k));
+  if (extra.length) throw new Error(`unexpected ${extra.join(', ')}`);
+  return args;
+}
+
+function checkPracticeChallenge(p: PracticeProblem, entry: PracticeEntry, out: string[]): void {
+  const c = p.challenge;
+  const err = (m: string) => out.push(`challenge: ${m}`);
+  const modes = [c.inPlace !== undefined && 'inPlace', c.design && 'design', c.codec && 'codec'].filter(Boolean);
+  if (modes.length > 1) err(`uses ${modes.join(' and ')}, pick one`);
+
+  // Entry naming: the manifest's names, snake_case for Python and camelCase for TS, or the class name.
+  const cls = c.design?.className ?? c.codec?.className;
+  if (cls !== undefined) {
+    if (!/^[A-Z][A-Za-z0-9]*$/.test(cls)) err(`class name "${cls}" must be PascalCase`);
+    if (c.entry.python !== cls || c.entry.typescript !== cls) err(`entry must be the class name "${cls}" in both languages`);
+  } else {
+    if (!/^[a-z][a-z0-9_]*$/.test(c.entry.python ?? '')) err(`entry.python "${c.entry.python}" must be snake_case`);
+    if (!/^[a-z][A-Za-z0-9]*$/.test(c.entry.typescript ?? '')) err(`entry.typescript "${c.entry.typescript}" must be camelCase`);
+  }
+  if (c.entry.python !== entry.py) err(`entry.python "${c.entry.python}" must be "${entry.py}" (manifest)`);
+  if (c.entry.typescript !== entry.ts) err(`entry.typescript "${c.entry.typescript}" must be "${entry.ts}" (manifest)`);
+
+  // Types and compare.
+  c.params.forEach((q, i) => {
+    if (!PY_NAME.test(q.name)) err(`param ${i + 1} name "${q.name}" is not a valid name`);
+    if (!VALUE_TYPES.includes(q.type)) err(`param ${q.name} has unknown type "${q.type}"`);
+  });
+  if (new Set(c.params.map((q) => q.name)).size !== c.params.length) err('param names repeat');
+  if (!VALUE_TYPES.includes(c.returns)) err(`unknown returns "${c.returns}"`);
+  const validator = typeof c.compare === 'object' ? c.compare.validator : undefined;
+  if (typeof c.compare === 'object') {
+    if (!validator || !(validator in validators)) err(`unknown validator ${JSON.stringify(c.compare)}`);
+  } else if (c.compare !== undefined && !['exact', 'anyOrder', 'anyOrderNested'].includes(c.compare)) err(`unknown compare "${c.compare}"`);
+
+  // Counts.
+  if (c.tests.length < 5 || c.tests.length > 10) err(`${c.tests.length} tests, needs 5 to 10`);
+  if (c.hints.length < 2 || c.hints.length > 3) err(`${c.hints.length} hints, needs 2 or 3`);
+  if (c.timeoutMs !== undefined && !(c.timeoutMs > 0)) err('timeoutMs must be positive');
+
+  // Mode shapes.
+  if (c.inPlace !== undefined && !(Number.isInteger(c.inPlace) && c.inPlace >= 0 && c.inPlace < c.params.length)) err(`inPlace ${c.inPlace} is not a param index`);
+  if (c.design) {
+    const ok = c.params.length === 2 && c.params[0].name === 'operations' && c.params[1].name === 'args' && c.params.every((q) => q.type === 'json');
+    if (!ok) err('design params must be [{ name: "operations", type: "json" }, { name: "args", type: "json" }]');
+    if (c.returns !== 'json') err('design returns must be "json"');
+  }
+  if (c.codec) {
+    const { encode, decode, valueType } = c.codec;
+    if (!IDENT.test(encode) || !IDENT.test(decode) || encode === decode) err('codec encode and decode must be two different method names');
+    if (!VALUE_TYPES.includes(valueType) || valueType === 'treeNodeRef') err(`codec valueType "${valueType}" is not supported`);
+    if (c.params.length !== 1 || c.params[0].type !== valueType) err(`codec params must be one param of type "${valueType}"`);
+    if (c.returns !== valueType) err(`codec returns must be "${valueType}"`);
+  }
+
+  // Tests.
+  const names = new Set<string>();
+  c.tests.forEach((t, i) => {
+    const at = `test ${i + 1} "${t.name}"`;
+    if (!t.name.trim()) err(`test ${i + 1} has no name`);
+    if (names.has(t.name)) err(`duplicate test name "${t.name}"`);
+    names.add(t.name);
+    if (t.args.length !== c.params.length) {
+      err(`${at}: ${t.args.length} args for ${c.params.length} params`);
+      return;
+    }
+    c.params.forEach((q, j) => {
+      const why = VALUE_TYPES.includes(q.type) ? argProblem(q.type, t.args[j], t.args, c.params) : null;
+      if (why) err(`${at}: ${q.name} ${why}`);
+    });
+    if (c.design) {
+      const [ops, args] = t.args as [Json, Json];
+      const opsOk = Array.isArray(ops) && ops.length > 0 && ops.every((o) => typeof o === 'string');
+      const argsOk = Array.isArray(args) && args.every((a) => Array.isArray(a));
+      if (!opsOk || !argsOk) err(`${at}: args must be [operations: string[], args: unknown[][]]`);
+      else {
+        if (ops[0] !== c.design.className) err(`${at}: operations[0] must be the constructor "${c.design.className}"`);
+        if (args.length !== ops.length) err(`${at}: ${ops.length} operations but ${args.length} arg lists`);
+        if (!Array.isArray(t.expected) || t.expected.length !== ops.length) err(`${at}: expected must hold one result per operation`);
+        else if (t.expected[0] !== null) err(`${at}: expected[0] (the constructor) must be null`);
+      }
+    }
+    if (c.codec && !jsonEqual(t.expected, t.args[0])) err(`${at}: a codec test expects its input back`);
+    if (validator && validators[validator] && !compareValues(t.expected, t.expected, c.compare, t.args)) err(`${at}: expected ${JSON.stringify(t.expected)} does not pass the ${validator} validator`);
+  });
+
+  // The first tests are the examples, input and output.
+  const ex = p.problem.examples;
+  if (ex.length > c.tests.length) err(`${ex.length} examples but only ${c.tests.length} tests`);
+  ex.forEach((e, i) => {
+    const t = c.tests[i];
+    if (!t) return;
+    let expected: Json;
+    try {
+      expected = JSON.parse(e.output) as Json;
+    } catch {
+      out.push(`example ${i + 1}: output ${e.output} is not JSON`);
+      return;
+    }
+    const same = validator ? jsonEqual(expected, t.expected) : compareValues(expected, t.expected, c.compare);
+    if (!same) out.push(`example ${i + 1}: output ${e.output} does not match test "${t.name}"`);
+    try {
+      const args = exampleArgs(e.input, c.params);
+      if (!jsonEqual(args, t.args)) out.push(`example ${i + 1}: input does not match test "${t.name}" args`);
+    } catch (x) {
+      out.push(`example ${i + 1}: input must read as name = JSON pairs, one per param (${x instanceof Error ? x.message : String(x)})`);
+    }
+  });
+}
+
+function checkPractice(p: PracticeProblem, slug: string, source: string): string[] {
+  const out: string[] = [];
+  if (p.slug !== slug) out.push(`slug "${p.slug}" does not match file name`);
+  const entry = manifest.find((e) => e.slug === slug);
+  if (!entry) {
+    out.push('slug is not in the practice manifest');
+    return out;
+  }
+  if (entry.lesson) out.push(`has a lesson ("${entry.lesson}"), so it must not have a practice file`);
+  if (p.source?.leetcode !== entry.lc) out.push(`source.leetcode must be ${entry.lc}`);
+  if (p.source?.title !== entry.title) out.push(`source.title must be "${entry.title}"`);
+  if (p.title !== entry.title) out.push(`title must be "${entry.title}"`);
+  if (p.difficulty !== entry.difficulty) out.push(`difficulty must be "${entry.difficulty}"`);
+  if (p.category !== entry.category) out.push(`category must be "${entry.category}"`);
+  if (p.pattern !== undefined && (typeof p.pattern !== 'string' || words(p.pattern) > 4)) out.push('pattern must be a short tag of 4 words or fewer');
+
+  const w = totalWords(p.problem.statement);
+  if (w < 30 || w > 160) out.push(`problem statement has ${w} words, needs 30 to 160`);
+  if (!p.problem.examples.length) out.push('problem has no examples');
+  if (!p.problem.constraints.length) out.push('problem has no constraints');
+  checkPracticeChallenge(p, entry, out);
+
+  // Copy rules, on the values and on the raw file (comments and code included).
+  eachString(p, '', (s, at) => {
+    if (!s.trim() && !at.startsWith('challenge.tests')) out.push(`${at}: empty string`);
+  });
+  for (const [i, line] of source.split('\n').entries()) {
+    if (line.includes(EM_DASH)) out.push(`line ${i + 1}: contains an em dash`);
+    if (line.includes(EN_DASH)) out.push(`line ${i + 1}: contains an en dash`);
+    if (/leetify/i.test(line)) out.push(`line ${i + 1}: contains "Leetify"`);
+  }
+  for (const para of p.problem.statement) {
+    if (/^\s*#/m.test(para)) out.push('problem.statement: Markdown headings are not allowed');
+    if (/!\[/.test(para)) out.push('problem.statement: Markdown images are not allowed');
+    if (/<\/?[a-z][^>]*>/i.test(para)) out.push('problem.statement: HTML is not allowed');
+  }
+  return out;
+}
+
+/** The manifest itself: 75 unique slugs, every lesson it names exists, every practice file is listed. */
+function checkManifest(practiceFiles: string[]): string[] {
+  const out: string[] = [];
+  const slugs = new Set<string>();
+  for (const e of manifest) {
+    if (slugs.has(e.slug)) out.push(`duplicate slug "${e.slug}"`);
+    slugs.add(e.slug);
+    if (e.lesson) {
+      if (!allLessonSlugs.includes(e.lesson)) out.push(`${e.slug}: lesson "${e.lesson}" is not in modules.ts`);
+    }
+  }
+  if (manifest.length !== 75) out.push(`${manifest.length} entries, expected 75`);
+  for (const f of practiceFiles) if (!slugs.has(f.replace(/\.ts$/, ''))) out.push(`${f} is not in the manifest`);
+  return out;
+}
+
 // ---------- main ----------
+
+async function checkFile(kind: 'lesson' | 'practice', dir: string, file: string): Promise<boolean> {
+  const slug = file.replace(/\.ts$/, '');
+  let problems: string[] = [];
+  let summary = '';
+  try {
+    const full = path.join(dir, file);
+    const mod = (await import(pathToFileURL(full).href)) as { default?: Lesson & PracticeProblem };
+    const item = mod.default;
+    if (!item) problems.push('no default export');
+    else {
+      problems = kind === 'lesson' ? checkLesson(item, slug) : checkPractice(item, slug, await readFile(full, 'utf8'));
+      if (kind === 'lesson') {
+        for (const [i, line] of (await readFile(full, 'utf8')).split('\n').entries()) {
+          if (line.includes(EN_DASH)) problems.push(`line ${i + 1}: contains an en dash`);
+        }
+      }
+      const code = await checkCode(item);
+      problems.push(...code.problems);
+      summary = code.summary;
+    }
+  } catch (e) {
+    problems.push(`crashed: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  const label = kind === 'practice' ? `practice/${slug}` : slug;
+  if (problems.length) console.error(`FAIL ${label}: ${problems.join('; ')}`);
+  else console.log(`OK   ${label} (${summary})`);
+  return problems.length === 0;
+}
 
 async function main(): Promise<void> {
   const only = process.argv[2];
-  const files = (await readdir(lessonsDir)).filter((f) => f.endsWith('.ts')).sort();
+  const lessonFiles = (await readdir(lessonsDir)).filter((f) => f.endsWith('.ts')).sort();
+  const practiceFiles = (await readdir(practiceDir)).filter((f) => f.endsWith('.ts') && !PRACTICE_SKIP.has(f)).sort();
   let failed = 0;
   let checked = 0;
 
-  for (const file of files) {
-    const slug = file.replace(/\.ts$/, '');
-    if (only && slug !== only) continue;
+  for (const file of lessonFiles) {
+    if (only && file !== `${only}.ts`) continue;
     checked++;
-    let problems: string[] = [];
-    let summary = '';
-    try {
-      const mod = (await import(pathToFileURL(path.join(lessonsDir, file)).href)) as { default?: Lesson };
-      const lesson = mod.default;
-      if (!lesson) problems.push('no default export');
-      else {
-        problems = checkLesson(lesson, slug);
-        const code = await checkCode(lesson);
-        problems.push(...code.problems);
-        summary = code.summary;
-      }
-    } catch (e) {
-      problems.push(`crashed: ${e instanceof Error ? e.message : String(e)}`);
-    }
+    if (!(await checkFile('lesson', lessonsDir, file))) failed++;
+  }
+  for (const file of practiceFiles) {
+    if (only && file !== `${only}.ts`) continue;
+    checked++;
+    if (!(await checkFile('practice', practiceDir, file))) failed++;
+  }
+
+  if (!only || manifest.some((e) => e.slug === only)) {
+    const problems = checkManifest(practiceFiles);
+    const fromLessons = manifest.filter((e) => e.lesson).length;
     if (problems.length) {
       failed++;
-      console.error(`FAIL ${slug}: ${problems.join('; ')}`);
+      console.error(`FAIL practice manifest: ${problems.join('; ')}`);
     } else {
-      console.log(`OK   ${slug} (${summary})`);
+      console.log(`OK   practice manifest (${manifest.length} problems: ${fromLessons} from lessons, ${practiceFiles.length} written, ${manifest.length - fromLessons - practiceFiles.length} to go)`);
     }
   }
 
   if (only && checked === 0) {
-    console.error(`FAIL ${only}: no lesson file`);
+    const entry = manifest.find((e) => e.slug === only);
+    console.error(`FAIL ${only}: ${entry?.lesson ? `comes from the lesson "${entry.lesson}"; check that slug instead` : entry ? 'no practice file yet' : 'no lesson or practice file'}`);
     failed++;
   }
   process.exit(failed ? 1 : 0);

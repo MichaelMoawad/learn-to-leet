@@ -48,21 +48,61 @@ export interface RecapStep extends StepBase {
 export type Step = ConceptStep | ChallengeStep | RecapStep;
 
 // ---------- sandbox ----------
-export type ValueType = 'json' | 'linkedList' | 'tree';
+export type ValueType = 'json' | 'linkedList' | 'tree' | 'cycleList' | 'linkedListArray' | 'graph' | 'treeNodeRef';
 // 'linkedList': JSON array <-> ListNode chain. 'tree': level-order JSON array with nulls <-> TreeNode.
+// 'cycleList': { values: number[]; pos: number } <-> ListNode chain whose tail links to index pos (-1: no cycle).
+// 'linkedListArray': array of JSON arrays <-> array of ListNode heads.
+// 'graph': adjacency list number[][] <-> graph Node (node i has val i + 1); the function gets node 1, or
+//   null for []. A returned graph must not reuse any input node, so a deep copy is required.
+// 'treeNodeRef': a node value <-> the node with that val in the first 'tree' param. Returned nodes
+//   encode as their val and must come from the input tree.
+
+/** Named checks for problems with many valid answers. Registered in sandbox/compare.ts. */
+export type ValidatorName = 'alienOrder';
+export type CompareSpec = 'exact' | 'anyOrder' | 'anyOrderNested' | { validator: ValidatorName };
 
 export interface Challenge {
-  entry: Record<Language, string>;   // function name per language
+  entry: Record<Language, string>;   // function name per language (the class name in design and codec mode)
   params: { name: string; type: ValueType }[];
   returns: ValueType;
-  compare?: 'exact' | 'anyOrder' | 'anyOrderNested'; // default 'exact'
+  compare?: CompareSpec;             // default 'exact'. A validator also gets the test args; expected is then one valid answer
   starter: Record<Language, string>;
   solution: Record<Language, string>;
-  tests: TestCase[];                 // 5 to 8, the first ones match problem.examples
+  tests: TestCase[];                 // lessons 5 to 8, practice 5 to 10. The first ones match problem.examples
   hints: string[];                   // 2 or 3, revealed one at a time
   timeoutMs?: number;                // per test, default 2000 (JS) and 4000 (Python)
+  // Practice modes. At most one of inPlace, design and codec.
+  /** Judge the argument at this index (encoded with its param type) after the call, not the return value. */
+  inPlace?: number;
+  /**
+   * Class design. Each test's args are [operations: string[], args: Json[][]]; operations[0] is the
+   * constructor. Expected is one result per operation, null for the constructor and void methods.
+   */
+  design?: { className: string };
+  /**
+   * Round trip. Each test's args are [value]. The harness calls decode(encode(value)) on one instance,
+   * checks encode returned a string, and expects the original value back.
+   */
+  codec?: { className: string; encode: string; decode: string; valueType: ValueType };
 }
 export interface TestCase { name: string; args: Json[]; expected: Json }
+
+// ---------- practice ----------
+export type PracticeCategory =
+  | 'Array' | 'Binary' | 'Dynamic Programming' | 'Graph' | 'Interval' | 'Linked List'
+  | 'Matrix' | 'String' | 'Tree' | 'Heap';
+
+/** One Blind 75 problem: a file in src/content/practice/<slug>.ts, or built from a lesson. */
+export interface PracticeProblem {
+  slug: string;
+  source: { leetcode: number; title: string }; // reference only
+  title: string;
+  difficulty: Difficulty;
+  category: PracticeCategory;
+  pattern?: string;     // e.g. "Hash set"
+  problem: Problem;
+  challenge: Challenge;
+}
 
 // ---------- visual ----------
 export interface Scene {

@@ -1,5 +1,5 @@
 // Messages between runner.ts (main thread) and the language workers (SPEC 4.2).
-import type { Challenge, Json, TestCase, ValueType } from '../content/schema';
+import type { Challenge, Json, Language, TestCase, ValueType } from '../content/schema';
 
 export interface RunRequest {
   type: 'run';
@@ -9,6 +9,27 @@ export interface RunRequest {
   params: Challenge['params'];
   returns: ValueType;
   tests: TestCase[];
+  // Practice modes (schema.ts, Challenge). Absent means a plain call judged on its return value.
+  inPlace?: number;
+  design?: Challenge['design'];
+  codec?: Challenge['codec'];
+}
+
+/** The one place a challenge becomes a worker request, shared by runner.ts and check-content. */
+export function buildRequest(challenge: Challenge, language: Language, code: string, runId: number): RunRequest {
+  const req: RunRequest = {
+    type: 'run',
+    runId,
+    code,
+    entry: challenge.entry[language],
+    params: challenge.params,
+    returns: challenge.returns,
+    tests: challenge.tests,
+  };
+  if (challenge.inPlace !== undefined) req.inPlace = challenge.inPlace;
+  if (challenge.design) req.design = challenge.design;
+  if (challenge.codec) req.codec = challenge.codec;
+  return req;
 }
 
 export type ToWorker = RunRequest;

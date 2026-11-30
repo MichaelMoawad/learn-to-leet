@@ -9,6 +9,9 @@ import { Button3D } from '../ui/Button3D';
 import { Chip, difficultyTone } from '../ui/Chip';
 import { Leet } from '../mascot/Leet';
 import { MotionToggle } from '../lesson/MotionToggle';
+import { SectionSwitch } from '../ui/SectionSwitch';
+import { PRACTICE_TOTAL, practiceList } from '../content/practice';
+import { solvedCount } from '../practice/progress';
 
 export default function Home() {
   const navigate = useNavigate();
@@ -24,7 +27,8 @@ export default function Home() {
 
   return (
     <div className="min-h-dvh">
-      <header className="mx-auto flex max-w-6xl items-center justify-end gap-4 px-4 py-4 sm:px-8">
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-8">
+        <SectionSwitch current="lessons" />
         <MotionToggle />
       </header>
 
@@ -73,6 +77,8 @@ export default function Home() {
             </ul>
           </section>
         ))}
+
+        <PracticeSection progress={progress} />
       </main>
 
       <footer className="mx-auto max-w-6xl border-t-2 border-line px-4 py-8 text-sm text-text-dim sm:px-8">
@@ -130,5 +136,32 @@ function ComingSoonCard({ slug }: { slug: string }) {
       <span className="font-label text-xs tracking-[0.12em] text-text-dim uppercase">Coming soon</span>
       <h3 className="mt-2 font-display text-lg leading-tight font-semibold text-text-dim">{lessonTitle(slug)}</h3>
     </div>
+  );
+}
+
+function PracticeSection({ progress }: { progress: Record<string, LessonProgress> }) {
+  const navigate = useNavigate();
+  const solved = solvedCount(progress, practiceList);
+  const ready = practiceList.filter((p) => p.ready).length;
+  return (
+    <section aria-labelledby="practice-heading" className="border-t-2 border-line py-10">
+      <p className="label text-xs">Practice</p>
+      <div className="pixel-corners mt-4 flex flex-col gap-6 border-2 border-line bg-bg-1 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="max-w-2xl">
+          <h2 id="practice-heading" className="font-display text-xl leading-tight font-semibold">
+            The Blind 75
+          </h2>
+          <p className="mt-2 text-text-dim">
+            Seventy-five classic interview problems to drill once the lessons click. Same sandbox, same tests, no walkthrough.
+          </p>
+          <p className="mt-3 font-mono text-sm text-text-dim">
+            <span className="text-green">{solved}</span> / {PRACTICE_TOTAL} solved, {ready} ready to try
+          </p>
+        </div>
+        <Button3D href="/practice" variant="secondary" size="lg" onClick={clientNav(navigate, '/practice')} className="shrink-0 self-start sm:self-center">
+          Open practice
+        </Button3D>
+      </div>
+    </section>
   );
 }

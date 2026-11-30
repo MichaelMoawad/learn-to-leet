@@ -2,7 +2,7 @@
 // with compare.ts, and runs the watchdog that terminates a worker stuck in user code.
 import type { Challenge, Language } from '../content/schema';
 import { judge, pendingResults } from './compare';
-import type { ErrorInfo, FromWorker, RunRequest, RunSummary, TestResult, TestStatus } from './protocol';
+import { buildRequest, type ErrorInfo, type FromWorker, type RunSummary, type TestResult, type TestStatus } from './protocol';
 
 export type { RunSummary, TestResult, TestStatus } from './protocol';
 
@@ -193,15 +193,7 @@ export function createRunner(language: Language): Runner {
     const w = worker;
     if (!w) throw new Error('The code runner is not available.');
     const runId = ++nextRunId;
-    const req: RunRequest = {
-      type: 'run',
-      runId,
-      code,
-      entry: challenge.entry[language],
-      params: challenge.params,
-      returns: challenge.returns,
-      tests: challenge.tests,
-    };
+    const req = buildRequest(challenge, language, code, runId);
     return new Promise<RunSummary>((resolve) => {
       const r: ActiveRun = {
         runId,

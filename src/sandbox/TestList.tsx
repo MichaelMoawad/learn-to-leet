@@ -87,7 +87,7 @@ function Row({ result, challenge, args, language }: { result: TestResult; challe
           <Field label="Input">
             {challenge.params.map((p, i) => `${p.name} = ${formatValue(args[i], language)}`).join('\n')}
           </Field>
-          <Field label="Expected">{formatValue(result.expected, language)}</Field>
+          <Field label={typeof challenge.compare === 'object' ? 'Expected (one valid answer)' : 'Expected'}>{formatValue(result.expected, language)}</Field>
           {ran && result.actual !== undefined && (
             <Field label="Returned" tone={result.status === 'pass' ? 'text-green' : 'text-red'}>
               {formatValue(result.actual, language)}

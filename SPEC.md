@@ -890,3 +890,34 @@ Answered: the visual style is true isometric (section 3.1).
 2. **Leet.** Specced as a CRT-headed robot drawn by agents as code-defined pixel grids, so there are no image files and no manual work. If you would rather draw or commission the sprite, it can be swapped in later. Default: agent-drawn.
 3. **Launch details for phase 5.** Which GitHub account owns the public repo, and what should the "Built by" link in the footer point to (LinkedIn, portfolio)? Default: your logged-in `gh` account and a LinkedIn link you supply at launch.
 4. **Licence.** Default: MIT.
+
+---
+
+## 9. Practice: the Blind 75 (phase 6)
+
+Added 2026-11-30. A drill section beside the lessons: the 75 problems, each a sandbox with tests and no walkthrough. This lifts the section 1 exclusions of hard problems and in-place judging for practice only.
+
+### 9.1 Routes and pages
+
+- `/practice` lists all 75 in manifest order, grouped by category. A row shows LC number, title, difficulty chip, a Lesson badge when a lesson teaches it, and PY / JS solved marks. Filters: difficulty, unsolved only. The header reads "x / 75 solved". Rows without a problem yet say "Coming soon" and are not links.
+- `/practice/:slug`: problem panel (chips, title, solved marks, "Watch the lesson" for lesson-backed problems, then `ProblemCard`) on the left, the sandbox on the right, from 1024px. Below 1024px, `Problem` and `Code` tabs; the sandbox mounts once and is hidden with CSS. A bar under the header has "All problems", the position, and Prev / Next to the nearest ready problem. Unknown slugs show the 404 page, known but unwritten ones a Coming soon panel.
+- Home and lesson headers carry a Lessons / Practice switch (`ui/SectionSwitch.tsx`); Home has a Practice card. Both practice pages and every problem file are lazy chunks.
+- Progress uses the shared store under `practice:<slug>` (drafts and solved). A lesson-backed problem also counts as solved when its lesson was solved.
+
+### 9.2 Content
+
+- `src/content/practice/manifest.ts`: the 75 in order (lc, title, slug, difficulty, category, lesson, Python and TS entry names). `index.ts` adds `ready` from `import.meta.glob` and loads files lazily.
+- `src/content/practice/<slug>.ts` default-exports a `PracticeProblem` (schema.ts): slug, `source: { leetcode, title }`, title, difficulty, category, optional `pattern`, `problem` and `challenge` with the lesson shapes. The 12 lesson-backed problems have no file; the page builds them from the lesson.
+- `check-content` validates practice files too (`npm run check-content <slug>` takes either kind): manifest match (slug, number, title, difficulty, category, entry names), 30 to 160 statement words, 5 to 10 tests, 2 or 3 hints, every example's input (`name = JSON` pairs) and output equal to the matching test, mode shapes, argument shapes per value type, no em or en dashes or "Leetify" anywhere in the file, both solutions pass, both starters compile and fail.
+
+### 9.3 Harness modes (both languages, `buildRequest` in protocol.ts carries them to the workers)
+
+| Declared on the challenge | Behaviour | Sample |
+|---|---|---|
+| nothing | call, judge the return value | `contains-duplicate` |
+| `inPlace: i` | judge argument `i` after the call, encoded with its param type | `rotate-image` |
+| `design: { className }` | args `[operations, args]`, first op is the constructor; results list with `null` for the constructor and void calls | `implement-trie-prefix-tree` |
+| `codec: { className, encode, decode, valueType }` | `decode(encode(value))` on one instance, `encode` must return a string, expects the value back | `encode-and-decode-strings` |
+| `compare: { validator: 'alienOrder' }` | named check in `compare.ts` gets the result and the args; `expected` is one valid answer | `alien-dictionary` |
+
+New value types: `cycleList` (`{ values, pos }`, pos -1 for no cycle; `linked-list-cycle`), `linkedListArray` (`merge-k-sorted-lists`), `graph` (adjacency list, node i has val i + 1, a returned input node fails; `clone-graph`), `treeNodeRef` (a value resolved in the first tree param, returned nodes encode as their val and must come from the input tree; `lowest-common-ancestor-of-a-binary-search-tree`). Both preludes define `ListNode`, `TreeNode` and the graph `Node`.

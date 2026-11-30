@@ -5,6 +5,9 @@ import NotFound from '../pages/NotFound';
 
 // The lesson page (visual engine, motion, sandbox) is its own chunk, so the home page stays light.
 const LessonPage = lazy(() => import('../pages/LessonPage'));
+// Practice pages are lazy too: problem files load one at a time on top of these.
+const PracticeList = lazy(() => import('../pages/PracticeList'));
+const PracticePage = lazy(() => import('../pages/PracticePage'));
 
 // Dev only: the import sits behind the DEV check so production builds drop the gallery.
 const DevVisuals = import.meta.env.DEV
@@ -34,6 +37,22 @@ export function AppRoutes() {
         element={
           <Suspense fallback={<PageFallback />}>
             <LessonPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/practice"
+        element={
+          <Suspense fallback={<PageFallback />}>
+            <PracticeList />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/practice/:slug"
+        element={
+          <Suspense fallback={<PageFallback />}>
+            <PracticePage />
           </Suspense>
         }
       />
