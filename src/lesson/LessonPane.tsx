@@ -100,7 +100,7 @@ export function LessonPane({
         </div>
       </div>
       <div {...panel('code')} className={`order-3 min-w-0 lg:order-none lg:-m-2 lg:min-h-0 lg:overflow-y-auto lg:p-2 lg:pr-3 xl:col-start-3 xl:row-start-1 ${hideCode}`}>
-        <Sandbox lesson={lesson} problemButton={wide || !isChallenge} />
+        <Sandbox problem={lesson} problemButton={wide || !isChallenge} />
       </div>
     </main>
   );

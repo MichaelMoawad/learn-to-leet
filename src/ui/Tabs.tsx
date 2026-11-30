@@ -3,6 +3,8 @@ import { useRef, type KeyboardEvent } from 'react';
 export interface TabItem<T extends string> {
   id: T;
   label: string;
+  /** Small count shown after the label. `label` is the spoken form, e.g. "3 lines printed". */
+  badge?: { text: string; label: string };
 }
 
 export const tabId = (prefix: string, id: string) => `${prefix}-tab-${id}`;
@@ -67,6 +69,18 @@ export function Tabs<T extends string>({
             }`}
           >
             {t.label}
+            {t.badge && (
+              <>
+                <span
+                  aria-hidden="true"
+                  data-testid={`${idPrefix}-badge-${t.id}`}
+                  className="ml-2 inline-block min-w-5 bg-magenta px-1 py-px text-center font-mono text-[10px] leading-4 tracking-normal text-ink"
+                >
+                  {t.badge.text}
+                </span>
+                <span className="sr-only">, {t.badge.label}</span>
+              </>
+            )}
           </button>
         );
       })}

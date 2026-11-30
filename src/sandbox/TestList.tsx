@@ -28,7 +28,7 @@ const GLYPHS: Record<'tick' | 'cross' | 'clock' | 'dot' | 'dash', string[]> = {
   dash: ['........', '........', '........', '.######.', '.######.', '........', '........', '........'],
 };
 
-const STATUS: Record<TestStatus, { glyph: keyof typeof GLYPHS; color: string; label: string }> = {
+export const STATUS: Record<TestStatus, { glyph: keyof typeof GLYPHS; color: string; label: string }> = {
   pending: { glyph: 'dot', color: 'text-line', label: 'Not run' },
   running: { glyph: 'dot', color: 'text-cyan animate-pulse', label: 'Running' },
   pass: { glyph: 'tick', color: 'text-green', label: 'Passed' },
@@ -107,24 +107,26 @@ function Row({ result, challenge, args, language }: { result: TestResult; challe
   );
 }
 
-export function TestList({ results, challenge, language }: { results: TestResult[]; challenge: Challenge; language: Language }) {
+/** "4 / 6 passed", shown beside the Tests and Console tabs. */
+export function TestSummary({ results }: { results: TestResult[] }) {
   const passed = results.filter((r) => r.status === 'pass').length;
   const ran = results.some((r) => r.status !== 'pending');
   const allPass = ran && passed === results.length;
   return (
-    <section className="pixel-corners border-2 border-line bg-bg-1" aria-label="Tests">
-      <header className="flex items-center justify-between gap-3 border-b-2 border-line px-3 py-2">
-        <p className="label text-xs">Tests</p>
-        <p className={`font-mono text-sm ${allPass ? 'text-green' : ran ? 'text-text' : 'text-text-dim'}`} aria-live="polite" data-testid="test-summary">
-          {ran ? `${passed} / ${results.length} passed` : `${results.length} tests`}
-        </p>
-      </header>
-      <ul>
-        {results.map((r, i) => (
-          <Row key={i} result={r} challenge={challenge} args={challenge.tests[i]?.args ?? []} language={language} />
-        ))}
-      </ul>
-    </section>
+    <p className={`font-mono text-sm ${allPass ? 'text-green' : ran ? 'text-text' : 'text-text-dim'}`} aria-live="polite" data-testid="test-summary">
+      {ran ? `${passed} / ${results.length} passed` : `${results.length} tests`}
+    </p>
+  );
+}
+
+/** The test rows. The Sandbox wraps them in the Tests tab panel. */
+export function TestList({ results, challenge, language }: { results: TestResult[]; challenge: Challenge; language: Language }) {
+  return (
+    <ul>
+      {results.map((r, i) => (
+        <Row key={i} result={r} challenge={challenge} args={challenge.tests[i]?.args ?? []} language={language} />
+      ))}
+    </ul>
   );
 }
 

@@ -1,11 +1,14 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import type { Language, LeetPose, Lesson } from '../content/schema';
 import { useStore } from '../app/store';
 import { Button3D } from '../ui/Button3D';
 import { ProblemCard } from '../lesson/ProblemCard';
 import { LeetBubble } from '../mascot/LeetBubble';
 import { Markdown } from '../ui/Markdown';
-import { TestList } from './TestList';
+import { TestList, TestSummary } from './TestList';
+import { Console } from './Console';
+import { Tabs, type TabItem } from '../ui/Tabs';
+import { badgeText, consoleEntries, printedLineCount, storageKey, type StorageScope } from './consoleLog';
 import { pendingResults } from './compare';
 import { getRunner, type RunnerStatus } from './runner';
 import type { ErrorInfo, RunSummary, TestResult } from './protocol';
@@ -55,14 +58,21 @@ function oopsLine(summary: RunSummary): string {
   return 'Not quite. Open a red test to compare what you returned with what was expected.';
 }
 
+/** What the sandbox needs: a full lesson, or a practice problem that is not one. */
+export type SandboxProblem = Pick<Lesson, 'slug' | 'title' | 'problem' | 'challenge'> & { storageScope?: StorageScope };
+
+type OutputTab = 'tests' | 'console';
+const OUTPUT_PREFIX = 'sandbox-output';
+
 /** `problemButton` is off on the phone challenge step, where the text above the pane already shows the problem. */
-export function Sandbox({ lesson, problemButton = true }: { lesson: Lesson; problemButton?: boolean }) {
-  // Remount per lesson so every piece of local state starts clean.
-  return <SandboxInner key={lesson.slug} lesson={lesson} problemButton={problemButton} />;
+export function Sandbox({ problem, problemButton = true }: { problem: SandboxProblem; problemButton?: boolean }) {
+  // Remount per problem so every piece of local state starts clean.
+  const key = storageKey(problem.slug, problem.storageScope);
+  return <SandboxInner key={key} problem={problem} storeKey={key} problemButton={problemButton} />;
 }
 
-function SandboxInner({ lesson, problemButton }: { lesson: Lesson; problemButton: boolean }) {
-  const { slug, challenge } = lesson;
+function SandboxInner({ problem: lesson, storeKey: slug, problemButton }: { problem: SandboxProblem; storeKey: string; problemButton: boolean }) {
+  const { challenge } = lesson;
   const language = useStore((s) => s.prefs.language);
   const setLanguage = useStore((s) => s.setLanguage);
   const setDraft = useStore((s) => s.setDraft);
@@ -88,6 +98,10 @@ function SandboxInner({ lesson, problemButton }: { lesson: Lesson; problemButton
   const [view, setView] = useState<'code' | 'solution'>('code');
   const [confirm, setConfirm] = useState<null | 'solution' | 'reset'>(null);
   const [showProblem, setShowProblem] = useState(false);
+  // Stays where the user put it: a Run never switches between Tests and Console.
+  const [outputTab, setOutputTab] = useState<OutputTab>('tests');
+  // Clear hides the last run's output for that language until the next Run.
+  const [consoleCleared, setConsoleCleared] = useState<Partial<Record<Language, boolean>>>({});
 
   const pyStatus = useRunnerStatus('python');
   const progress = useEasedProgress(pyStatus);
@@ -136,6 +150,7 @@ function SandboxInner({ lesson, problemButton }: { lesson: Lesson; problemButton
     setConfirm(null);
     setBubble((b) => (b?.pose === 'hint' ? b : null));
     setCompileError((e) => ({ ...e, [lang]: undefined }));
+    setConsoleCleared((c) => ({ ...c, [lang]: false }));
     try {
       const summary = await getRunner(lang).run(code[lang], challenge, (r) => setResults((all) => ({ ...all, [lang]: r })));
       setCompileError((e) => ({ ...e, [lang]: summary.compileError }));
@@ -185,6 +200,19 @@ function SandboxInner({ lesson, problemButton }: { lesson: Lesson; problemButton
   const err = compileError[language];
   const viewingSolution = view === 'solution';
   const allHintsShown = hintsShown >= challenge.hints.length;
+
+  const cleared = !!consoleCleared[language];
+  const entries = useMemo(() => (cleared ? [] : consoleEntries(results[language])), [cleared, results, language]);
+  const printed = cleared ? 0 : printedLineCount(results[language]);
+  const consoleCompileError = cleared ? undefined : err;
+  const outputTabs: TabItem<OutputTab>[] = [
+    { id: 'tests' as const, label: 'Tests' },
+    {
+      id: 'console' as const,
+      label: 'Console',
+      badge: printed > 0 ? { text: badgeText(printed), label: `${printed} ${printed === 1 ? 'line' : 'lines'} printed` } : undefined,
+    },
+  ];
 
   return (
     <div className="grid gap-4" data-testid="sandbox">
@@ -376,7 +404,36 @@ function SandboxInner({ lesson, problemButton }: { lesson: Lesson; problemButton
         </div>
       )}
 
-      <TestList results={results[language]} challenge={challenge} language={language} />
+      {/* Output: Tests and Console share one spot, so the sandbox does not grow. */}
+      <div className="grid min-w-0 gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <Tabs<OutputTab> tabs={outputTabs} value={outputTab} onChange={setOutputTab} idPrefix={OUTPUT_PREFIX} label="Output" />
+          <TestSummary results={results[language]} />
+        </div>
+        <section
+          id={`${OUTPUT_PREFIX}-panel-tests`}
+          role="tabpanel"
+          aria-labelledby={`${OUTPUT_PREFIX}-tab-tests`}
+          hidden={outputTab !== 'tests'}
+          className="pixel-corners min-w-0 border-2 border-line bg-bg-1"
+        >
+          <TestList results={results[language]} challenge={challenge} language={language} />
+        </section>
+        <section
+          id={`${OUTPUT_PREFIX}-panel-console`}
+          role="tabpanel"
+          aria-labelledby={`${OUTPUT_PREFIX}-tab-console`}
+          hidden={outputTab !== 'console'}
+          className="pixel-corners min-w-0 border-2 border-line bg-bg-1"
+        >
+          <Console
+            entries={entries}
+            compileError={consoleCompileError}
+            language={language}
+            onClear={() => setConsoleCleared((c) => ({ ...c, [language]: true }))}
+          />
+        </section>
+      </div>
     </div>
   );
 }
