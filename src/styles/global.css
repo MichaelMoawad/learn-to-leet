@@ -54,6 +54,8 @@
   pre,
   samp {
     font-family: var(--font-mono);
+    /* JetBrains Mono joins !== and => into single glyphs; show code as typed. */
+    font-variant-ligatures: none;
   }
 
   :focus-visible {
@@ -122,6 +124,13 @@ html[data-motion='reduced'] .glow-cyan {
   color: var(--cyan);
   font-size: 0.9em;
   white-space: nowrap;
+}
+/* Long spans (Markdown.tsx marks them) wrap, breaking inside a token only when it cannot fit. */
+.md code.md-wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 .md ul {
   padding-left: 20px;

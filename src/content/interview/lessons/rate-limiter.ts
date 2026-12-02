@@ -150,9 +150,9 @@ const lesson: InterviewLesson = {
         'When a request arrives at `now`, drop timestamps that are `windowMs` or more old, then count what is left. The window now slides with every request.',
       ],
       scene: {
-        structures: [log([1, 9, 10], { 0: 'compare', 1: 'idle', 2: 'idle' }, [0, 2])],
+        structures: [log([1, 9, 10], { 0: 'compare', 1: 'idle', 2: 'idle' }, [1, 2])],
         vars: [{ name: 'now', value: 11, tone: 'active' }, { name: 'cutoff', value: 1, tone: 'compare' }, { name: 'limit', value: 3 }],
-        caption: 'At second 11, anything at 1 or earlier has expired.',
+        caption: 'At 11, drop anything at 1 or before.',
       },
     },
     {
@@ -210,7 +210,7 @@ const lesson: InterviewLesson = {
       scene: {
         structures: [log([9, 10, 11], { 0: 'good', 1: 'good', 2: 'good' }, [0, 2])],
         vars: [{ name: 'count', value: 3, tone: 'good' }, { name: 'limit', value: 3 }],
-        caption: 'Three timestamps in the window, and a clear rule.',
+        caption: 'The log holds only live timestamps.',
       },
     },
   ],

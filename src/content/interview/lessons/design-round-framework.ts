@@ -7,7 +7,7 @@ import type { InterviewLesson } from '../../interview-schema';
 
 type Move = 'ask' | 'needs' | 'data' | 'api' | 'view' | 'deep' | 'trade';
 const MOVES: Move[] = ['ask', 'needs', 'data', 'api', 'view', 'deep', 'trade'];
-const LABEL: Record<Move, string> = { ask: 'ASK', needs: 'REQ', data: 'DATA', api: 'API', view: 'VIEW', deep: 'DEEP', trade: 'WHY' };
+const LABEL: Record<Move, string> = { ask: 'ASK', needs: 'NEED', data: 'DATA', api: 'API', view: 'VIEW', deep: 'DEEP', trade: 'WHY' };
 const AT: Record<Move, [number, number]> = {
   ask: [0, 0], needs: [1, 0], data: [2, 0], api: [3, 0],
   // The second row runs right to left so the chain snakes and stays inside 480 px.
@@ -44,7 +44,7 @@ const model = (tones: Record<string, Tone> = {}): TreeStructure => ({
   nodes: [
     { id: 'board', value: 'BRD', left: 'todo', right: 'doing', tone: tones.board },
     { id: 'todo', value: 'Todo', left: 'c1', right: 'c2', tone: tones.todo },
-    { id: 'doing', value: 'WIP', left: 'c3', tone: tones.doing },
+    { id: 'doing', value: 'Done', left: 'c3', tone: tones.doing },
     { id: 'c1', value: 'c1', tone: tones.c1 },
     { id: 'c2', value: 'c2', tone: tones.c2 },
     { id: 'c3', value: 'c3', tone: tones.c3 },
@@ -78,7 +78,7 @@ const needs = (tones: Partial<Record<string, Tone>> = {}): HashMapStructure => (
   label: 'numbers',
   entries: [
     { key: 'cols', value: 20, tone: tones.cols },
-    { key: 'cards', value: '2k', tone: tones.cards },
+    { key: 'card', value: '2k', tone: tones.cards },
     { key: 'live', value: 'yes', tone: tones.live },
     { key: 'offl', value: 'no', tone: tones.offl },
   ],
@@ -101,8 +101,8 @@ const lesson: InterviewLesson = {
 
   problem: {
     statement: [
-      'The interviewer says: "Design the frontend of a Kanban board for a team task tracker." That is the whole prompt. There is no spec, no API and no list of features, and you have about forty minutes.',
-      'Run the round in a clear order: clarify, list requirements, shape the data, sketch the API, lay out the components, go deep on one hard part, then name your trade-offs. Practise the order on the team status board in the workspace.',
+      'The interviewer says: "Design the frontend of a team status board, where everyone on the team sees each other\'s status change live." That is the whole prompt. There is no spec, no API and no list of features, and you have about forty minutes.',
+      'Run the round in the order the lesson walks through on a Kanban board: clarify, list requirements, shape the data, sketch the API, lay out the components, go deep on one hard part, then name your trade-offs.',
     ],
     examples: [],
     constraints: ['About 40 minutes', 'Talk through each move out loud before the next', 'One deep dive, not five shallow ones'],
@@ -150,7 +150,7 @@ const lesson: InterviewLesson = {
       kind: 'concept',
       title: 'Seven moves, always in order',
       body: [
-        '**Ask** what is in scope. **Needs**: write the requirements and numbers. **Data**: the shapes. **API**: how the client talks to the server. **View**: components and state. **Deep**: one hard part. **Trade**: what you chose and gave up.',
+        '**Ask** what is in scope. **Need**: write the requirements and numbers. **Data**: the shapes. **API**: how the client talks to the server. **View**: components and state. **Deep**: one hard part. **Why**: the trade-offs you chose.',
         'Each move narrows the problem for the next. Keep an eye on the clock: roughly three minutes to clarify, ten on the deep dive.',
       ],
       scene: {
@@ -170,7 +170,7 @@ const lesson: InterviewLesson = {
       scene: {
         structures: [moves({ ask: 'good', needs: 'active' }), needs({ cols: 'active', cards: 'active', live: 'active', offl: 'muted' })],
         caption: 'Numbers you can design against',
-        leet: { at: 'needs/cards' },
+        leet: { at: 'needs/card' },
       },
     },
     {
@@ -181,9 +181,9 @@ const lesson: InterviewLesson = {
         'Moving a card now edits two short lists and never touches the card, so little has to re-render and little has to be sent.',
       ],
       quiz: {
-        question: 'A card moves from Todo to Doing. What changes in the normalised model?',
+        question: 'A card moves from Todo to Done. What changes in the normalised model?',
         options: [
-          'The card is deleted and created again in Doing.',
+          'The card is deleted and created again in Done.',
           'Two ordered id lists change: one loses the id, the other gains it.',
           'Every card in both columns gets a new position number.',
         ],
@@ -192,7 +192,7 @@ const lesson: InterviewLesson = {
       },
       scene: {
         structures: [model({ todo: 'compare', doing: 'compare', c2: 'active' })],
-        vars: [{ name: 'move', value: 'c2 to Doing' }],
+        vars: [{ name: 'move', value: 'c2 to Done' }],
         caption: 'Cards once, order in the columns',
         leet: { at: 'model/c2' },
       },
@@ -205,7 +205,8 @@ const lesson: InterviewLesson = {
         'Components mirror the data: Board, Column, Card. Each Column subscribes only to its own id list, so a move re-renders two columns and nothing else.',
       ],
       scene: {
-        structures: [system({ ui: 'active', store: 'active' }, 'active', 'move')],
+        structures: [system({ ui: 'active', store: 'active' }, 'active')],
+        vars: [{ name: 'call', value: 'move c2' }],
         caption: 'Apply locally first, confirm after',
         leet: { at: 'sys/store' },
       },
@@ -227,8 +228,8 @@ const lesson: InterviewLesson = {
             label: 'trade-offs',
             entries: [
               { key: 'sync', value: 'WS', tone: 'good' },
-              { key: 'order', value: 'rank', tone: 'good' },
-              { key: 'redo', value: 'fetch', tone: 'good' },
+              { key: 'order', value: 'srv', tone: 'good' },
+              { key: 'redo', value: 'GET', tone: 'good' },
             ],
           },
         ],

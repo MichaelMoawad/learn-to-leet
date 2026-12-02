@@ -29,7 +29,7 @@ describe('interview index', () => {
     expect(getInterviewItem('star-stories')?.ready).toBe(true);
     expect(getInterviewItem('kanban-board-design')?.ready).toBe(true);
     expect(getInterviewItem('shipped-a-bug')?.ready).toBe(true);
-    expect(getInterviewItem('why-here')?.ready).toBe(false);
+    expect(getInterviewItem('why-here')?.ready).toBe(true);
     expect(getInterviewItem('nope')).toBeUndefined();
   });
 
@@ -56,7 +56,7 @@ describe('interview index', () => {
   it('loads a file only for its own kind', async () => {
     expect((await loadInterviewItem('star-stories', 'lesson'))?.title).toBe('Stories with STAR');
     expect(await loadInterviewItem('star-stories', 'drill')).toBeUndefined();
-    expect(await loadInterviewItem('why-here')).toBeUndefined();
+    expect(await loadInterviewItem('not-a-question')).toBeUndefined();
     expect((await loadInterviewItem('kanban-board-design'))?.workspace.kind).toBe('design');
   });
 
@@ -99,7 +99,7 @@ describe('course context', () => {
     expect(outline).toHaveLength(interviewModules.length);
     const bug = outline.flatMap((m) => m.items).find((i) => i.slug === 'shipped-a-bug')!;
     expect(bug).toMatchObject({ tag: 'Drill', path: '/interview/drill/shipped-a-bug', status: { text: 'Done' } });
-    expect(outline.flatMap((m) => m.items).find((i) => i.slug === 'why-here')?.path).toBeUndefined();
+    expect(outline.flatMap((m) => m.items).find((i) => i.slug === 'why-here')?.path).toBe('/interview/drill/why-here');
   });
 
   it('interview status: done, read, step', () => {

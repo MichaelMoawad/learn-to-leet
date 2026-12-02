@@ -23,8 +23,8 @@ const beats = (
     kind: 'graph',
     id: 'story',
     directed: true,
-    // Four beats in a row; the reflection drops below the result to keep the scene inside 480 px.
-    nodes: shown.map((b, i) => ({ id: b, value: opts.values?.[b] ?? LABEL[b], at: b === 'w' ? [3, 1] : [i, 0], tone: tones[b] })),
+    // Four beats in a row; the reflection drops two rows below the result (inside 480 px), far enough that the edge between them shows.
+    nodes: shown.map((b, i) => ({ id: b, value: opts.values?.[b] ?? LABEL[b], at: b === 'w' ? [3, 2] : [i, 0], tone: tones[b] })),
     edges: shown.slice(1).map((b, i) => ({ from: shown[i], to: b, tone: tones[b] === 'good' && tones[shown[i]] === 'good' ? 'good' : undefined })),
   };
 };
@@ -128,7 +128,7 @@ const lesson: InterviewLesson = {
       ],
       scene: {
         structures: [beats({ s: 'good', t: 'good', a: 'idle', r: 'idle' })],
-        vars: [{ name: 'words so far', value: 34 }],
+        vars: [{ name: 'words', value: 20 }],
         caption: 'Stakes and ownership in two sentences',
         leet: { at: 'story/a' },
       },

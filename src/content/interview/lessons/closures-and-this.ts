@@ -17,6 +17,7 @@ const calls = (cells: { id: string; value: number; tone?: Tone; sub?: string }[]
   kind: 'array',
   id: 'calls',
   label,
+  indices: false,
   cells,
 });
 
@@ -161,8 +162,8 @@ console.log(f());`,
       scene: {
         structures: [
           thisMap([
-            { call: '=>', target: 'OUTR', tone: 'active', targetTone: 'good' },
-            { call: 'bind', target: 'FIXD', tone: 'active', targetTone: 'good' },
+            { call: '=>', target: 'USER', tone: 'active', targetTone: 'good' },
+            { call: 'bind', target: 'USER', tone: 'active', targetTone: 'good' },
           ]),
         ],
         caption: 'Both choose this ahead of the call',
@@ -227,7 +228,7 @@ console.log(f());`,
           scope([{ key: '2', value: 4, tone: 'good' }, { key: '3', value: 9 }], 'cache'),
           calls([{ id: 'm1', value: 2, tone: 'visited' }, { id: 'm2', value: 3, tone: 'visited' }, { id: 'm3', value: 2, tone: 'good', sub: 'hit' }]),
         ],
-        vars: [{ name: 'fn runs', value: 2 }],
+        vars: [{ name: 'fnRuns', value: 2 }],
         caption: 'The second 2 comes from the cache',
       },
     },

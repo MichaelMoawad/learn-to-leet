@@ -25,7 +25,7 @@ function mutate(find: string, replace: string): string {
 const counts = (tones: Partial<Record<number, Tone>> = {}): ArrayStructure => ({
   kind: 'array',
   id: 'counts',
-  label: 'items in the list',
+  label: 'list length',
   indices: false,
   cells: [0, 1, 2, 3, 4, 5].map((n) => ({ id: `n${n}`, value: n, tone: tones[n] })),
 });
@@ -45,7 +45,7 @@ const bugs = (tones: Partial<Record<number, Tone>> = {}, fallback: Tone = 'idle'
 const tests: ArrayStructure = {
   kind: 'array',
   id: 'tests',
-  label: 'one test per rule',
+  label: 'tests',
   indices: false,
   cells: ['first', 'tail', 'last', 'empty', 'zero', 'past'].map((sub, i) => ({ id: `t${i + 1}`, value: `T${i + 1}`, sub, tone: 'good' as Tone })),
 };

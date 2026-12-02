@@ -12,7 +12,7 @@ const drill: InterviewDrill = {
   lesson: 'context-window',
   problem: {
     statement: [
-      'A support assistant keeps a long conversation, but the model can only read a fixed number of tokens per request. Write `packContext(messages, budget, countTokens)` that chooses which messages to send.',
+      'A support assistant keeps a long conversation, but the model can only read a fixed number of tokens per request. Write `packContext`, which takes `messages`, `budget` and `countTokens` and chooses which messages to send.',
       'Each message is `{ role, content }`. If the first message has the role "system", it is always kept. After that, keep the newest messages that fit, and return them oldest first. `countTokens(text)` is passed in, so you never guess how a real tokenizer behaves.',
       'The system message counts against the budget too. Work backwards from the newest message and stop at the first one that does not fit, so the history never has holes in the middle.',
     ],
@@ -220,7 +220,7 @@ expect(packContext([system, note, call, result], 7, count)).toEqual([system, cal
       {
         title: 'Summary marker for dropped history',
         brief: [
-          'Add a fourth argument, `{ summarize: true }`. When it is set and anything was dropped, insert one message right after the system message: `{ role: "system", content: "[N earlier messages omitted]" }`, with N the number of dropped messages. The marker counts against the budget, so the packed total must still fit.',
+          'Add a fourth argument, `{ summarize: true }`. When it is set and anything was dropped, insert one message right after the system message, with `role: "system"` and the content "[N earlier messages omitted]", where N is the number of dropped messages. The marker counts against the budget, so the packed total must still fit.',
         ],
         tests: [
           {

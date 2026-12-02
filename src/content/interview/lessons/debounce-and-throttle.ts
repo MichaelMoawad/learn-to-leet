@@ -162,7 +162,7 @@ later('cat');`,
       title: 'Throttle: at most once per wait',
       body: [
         'Some events never go quiet, like scrolling. Debounce would wait forever. **Throttle** runs at once on the first call, then ignores or holds calls until `wait` has passed.',
-        'With wait 3 and a call every tick, throttle runs at slots 0, 3 and 6. A held call runs once more at the end of the window, with its latest arguments.',
+        'With wait 3 and a call at every slot from 0 to 5, throttle runs at slots 0, 3 and 6. Each later run uses the latest held call, so s3 and then s6.',
       ],
       quiz: {
         question: 'Which one fits a progress bar that follows scrolling?',
@@ -172,8 +172,8 @@ later('cat');`,
       },
       scene: {
         structures: [
-          row('calls', 'calls', { 0: ['s1', 'good'], 1: ['s2', 'muted'], 2: ['s3', 'muted'], 3: ['s4', 'good'], 4: ['s5', 'muted'], 5: ['s6', 'muted'], 6: ['s7', 'good'] }),
-          row('runs', 'runs', { 0: ['s1', 'good'], 3: ['s4', 'good'], 6: ['s7', 'good'] }),
+          row('calls', 'calls', { 0: ['s1', 'good'], 1: ['s2', 'muted'], 2: ['s3', 'good'], 3: ['s4', 'muted'], 4: ['s5', 'muted'], 5: ['s6', 'good'] }),
+          row('runs', 'runs', { 0: ['s1', 'good'], 3: ['s3', 'good'], 6: ['s6', 'good'] }),
         ],
         vars: [{ name: 'wait', value: 3 }],
         caption: 'Runs at 0, 3 and 6',

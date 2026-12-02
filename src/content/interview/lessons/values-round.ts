@@ -53,7 +53,7 @@ const lesson: InterviewLesson = {
   problem: {
     statement: [
       'A recruiter writes: your final round is a values interview with three people, one of them from the design team. It covers the values the company publishes on its careers page, and you have a week to prepare.',
-      'You already know how to tell a single story. Now prepare so that for every published value you have two real stories ready, you can tell each from the angle that value needs, and an interviewer outside engineering can follow every word.',
+      'You already know how to tell a single story. Start with one published value: turn it into behaviours, then prepare two real stories for it, each told from the angle that value needs, in words an interviewer outside engineering can follow. Then do the same for the next value.',
     ],
     examples: [],
     constraints: [
@@ -113,7 +113,7 @@ const lesson: InterviewLesson = {
             nodes: [
               { id: 'say', value: 'SAY', at: [0, 0], tone: 'bad' },
               { id: 'v1', value: 'V1', at: [1, 0] },
-              { id: 'proof', value: 'PROF', at: [2, 0], tone: 'muted' },
+              { id: 'proof', value: 'DID', at: [2, 0], tone: 'muted' },
             ],
             edges: [
               { from: 'say', to: 'v1', tone: 'bad' },
@@ -231,11 +231,11 @@ const lesson: InterviewLesson = {
           {
             kind: 'hashmap',
             id: 'words',
-            label: 'say this instead',
+            label: 'plain words',
             entries: [
               { key: 'p99', value: 'slow', tone: 'active' },
               { key: 'API', value: 'link', tone: 'active' },
-              { key: 'cron', value: 'timer', tone: 'active' },
+              { key: 'prod', value: 'live', tone: 'active' },
               { key: 'repo', value: 'code', tone: 'active' },
             ],
           },

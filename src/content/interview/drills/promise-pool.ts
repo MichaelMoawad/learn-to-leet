@@ -261,7 +261,7 @@ expect(done.callCount).toBe(1);`,
     ],
     hints: [
       'Keep a counter of running tasks and an array of waiting jobs. `run` pushes a job and calls a helper that starts jobs while `running < limit`; the helper is also what you call whenever a task finishes.',
-      'Use `.finally` (or both handlers) so success, rejection and a synchronous throw all decrement the counter and start the next job. Wrap the call as `new Promise((resolve) => resolve(task()))` to catch the synchronous throw.',
+      'Use `.finally` (or both handlers) so success, rejection and a synchronous throw all decrement the counter and start the next job. Call `task()` inside a `new Promise` executor and resolve with its result, to catch the synchronous throw.',
       'For `onIdle`, keep a list of resolve functions. Check for idle after starting the next queued job, so with a limit of 1 you never see a false idle between two tasks.',
     ],
   },

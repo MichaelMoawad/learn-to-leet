@@ -310,7 +310,7 @@ const lesson: InterviewLesson = {
           { from: 'dom/b1', to: 'dom/li1', tone: 'active' },
           { from: 'dom/li1', to: 'dom/ul', tone: 'active' },
         ],
-        caption: 'The click rises from the button to the list',
+        caption: 'The click rises from button to list',
         leet: { at: 'dom/li2' },
       },
     },
@@ -348,7 +348,7 @@ const lesson: InterviewLesson = {
       scene: {
         structures: [dom({ x: 'active', b1: 'compare', li1: 'compare' }, { second: true, icon: true })],
         vars: [{ name: 'target', value: 'X', tone: 'active' }],
-        caption: 'target is the X, closest finds the rest',
+        caption: 'target is X, closest finds the rest',
         leet: { at: 'dom/li2' },
       },
     },
@@ -356,7 +356,7 @@ const lesson: InterviewLesson = {
       kind: 'concept',
       title: 'New items need nothing extra',
       body: [
-        'Now the user adds a second todo. Its controls are brand new elements, but they sit inside the same list, so their clicks bubble to the same listener.',
+        'The second todo was added after the page loaded. Its controls are brand new elements, but they sit inside the same list, so their clicks bubble to the same listener.',
         'Nothing to attach when an item arrives, and nothing to clean up when it is deleted.',
       ],
       scene: {
@@ -390,7 +390,7 @@ const lesson: InterviewLesson = {
       ],
       complexity: { time: 'O(1) per click, plus finding the item', space: 'O(1) listeners for n items' },
       scene: {
-        structures: [dom({ ul: 'good', li1: 'good', b1: 'good' }, { second: true })],
+        structures: [dom({ ul: 'good', li1: 'good', li2: 'good' }, { second: true })],
         vars: [{ name: 'listeners', value: 1, tone: 'good' }],
         caption: 'One listener, every item',
         leet: { at: 'dom/li2' },
@@ -405,7 +405,7 @@ const lesson: InterviewLesson = {
     solution: { html, css: solutionCss, js: solutionJs },
     hints: [
       'Keep a `todos` array and a `render()` that rebuilds the list from it. Each `li` holds a checkbox with `aria-label` set to the text, a span and a button with `aria-label` "Delete " plus the text. Store the todo id in `data-id`.',
-      'Listen once with `list.addEventListener(\'click\', ...)`. Use `event.target.closest(\'.delete\')` and `closest(\'input[type="checkbox"]\')` to see which control was hit, and `closest(\'li\')` to read the id.',
+      'Add one `click` listener to `list`. Call `closest()` on `event.target`, with `\'.delete\'` or a checkbox selector, to see which control was hit, and with `\'li\'` to read the id.',
       'Filters are one more delegated listener on the group. Keep a `filter` variable, show only matching todos in `render()`, and count the unfinished ones from the whole `todos` array, not from what is shown.',
     ],
     parts: [

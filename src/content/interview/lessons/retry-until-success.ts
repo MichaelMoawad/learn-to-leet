@@ -14,18 +14,19 @@ const tries = (
   kind: 'array',
   id: 'tries',
   label: 'attempts',
+  indices: false,
   cells: tones.map((tone, i) => ({ id: `t${i + 1}`, value: String(i + 1), tone, sub: subs[i] || undefined })),
   pointers: at === undefined ? undefined : [{ id: 'try', at, tone: pointer }],
 });
 
 /** Bars for how long to wait before the next try. Values are in units of 100 ms. */
-const waits = (units: number[], tone: Tone = 'compare'): ArrayStructure => ({
+const waits = (units: number[], tones: Tone[] = []): ArrayStructure => ({
   kind: 'array',
   id: 'waits',
   label: 'waits',
   variant: 'bars',
   indices: false,
-  cells: units.map((value, i) => ({ id: `w${i + 1}`, value, sub: `${value * 100}ms`, tone })),
+  cells: units.map((value, i) => ({ id: `w${i + 1}`, value, sub: `${value * 100}ms`, tone: tones[i] ?? 'idle' })),
 });
 
 const ok = (value: string | number, tone?: Tone): Var => ({ name: 'result', value, tone });
@@ -143,12 +144,12 @@ const lesson: InterviewLesson = {
       kind: 'concept',
       title: 'Wait between attempts',
       body: [
-        'Calling again instantly rarely helps. A `delayMs` option makes the loop sleep first: `await new Promise((r) => setTimeout(r, delayMs))`.',
+        'Calling again instantly rarely helps. A `delayMs` option makes the loop sleep first: wrap `setTimeout` in a promise and `await` it.',
         'Sleep only between tries. After the last failure there is nothing left to wait for, so reject straight away.',
       ],
       leet: { pose: 'hint', says: 'Only wait when another try is coming.' },
       scene: {
-        structures: [tries(['visited', 'idle', 'idle'], ['fail', 'wait', ''], 1, 'compare'), waits([1, 1])],
+        structures: [tries(['visited', 'idle', 'idle'], ['fail', 'wait', ''], 1, 'compare'), waits([1, 1], ['compare', 'idle'])],
         vars: [{ name: 'delayMs', value: 100 }, { name: 'calls', value: 1 }],
         caption: 'Same pause before every retry',
       },
@@ -167,8 +168,8 @@ const lesson: InterviewLesson = {
         explain: 'The waits are 100, 200 and 400 ms, one before each retry. They add up to 700 ms, because the first call starts at 0 with no wait.',
       },
       scene: {
-        structures: [tries(['visited', 'visited', 'idle', 'idle'], ['fail', 'fail', 'wait', ''], 2, 'compare'), waits([1, 2, 4])],
-        vars: [{ name: 'wait', value: 400, tone: 'compare' }, { name: 'calls', value: 2 }],
+        structures: [tries(['visited', 'visited', 'idle', 'idle'], ['fail', 'fail', 'wait', ''], 2, 'compare'), waits([1, 2, 4], ['visited', 'compare', 'idle'])],
+        vars: [{ name: 'wait', value: 200, tone: 'compare' }, { name: 'calls', value: 2 }],
         caption: 'Each wait is twice the last',
       },
     },
@@ -450,7 +451,7 @@ expect(fn.callCount).toBe(3);`,
     ],
     hints: [
       'Use a for loop from 1 to `attempts`. Inside it, `return await fn()` in a try block. Await it there: `return fn()` alone would let the rejection skip your catch.',
-      'In the catch block, if this was the last attempt, throw the error. Otherwise go round again. For part 2, sleep with `await new Promise((r) => setTimeout(r, wait))` only on the path where another call is coming.',
+      'In the catch block, if this was the last attempt, throw the error. Otherwise go round again. For part 2, sleep for `wait` ms, by awaiting a promise that `setTimeout` resolves, only on the path where another call is coming.',
       'For part 3, keep a `wait` variable and double it after each sleep. Check `shouldRetry(err)` in the catch block before you sleep, and throw if it says false.',
     ],
   },

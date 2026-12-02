@@ -252,7 +252,7 @@ expect(load).toHaveBeenCalledTimes(50);`,
     ],
     hints: [
       'Put the promise into the cache straight away, before it settles, not the resolved value afterwards. Then a second call that arrives mid-flight finds the entry and shares it.',
-      'For failures, attach `.catch` to the stored promise and delete the key there, but return the original promise to the caller so they still see the error. Wrap the call in `new Promise((resolve) => resolve(fn(...args)))` to catch synchronous throws.',
+      'For failures, attach `.catch` to the stored promise and delete the key there, but return the original promise to the caller so they still see the error. Call `fn(...args)` inside a `new Promise` executor and resolve with its result, to catch synchronous throws.',
       'A Map remembers insertion order. On a hit, delete and re-set the key to move it to the end; when the size goes over `maxSize`, delete `map.keys().next().value`, the oldest.',
     ],
   },

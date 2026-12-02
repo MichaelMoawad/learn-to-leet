@@ -33,12 +33,12 @@ const drill: InterviewDrill = {
   problem: {
     statement: [
       'Write `allSettled(promises)`, your own version of `Promise.allSettled`, without calling the built-in one.',
-      'It returns a promise that waits for every input to settle, then resolves with an array holding one result per input, in input order. A fulfilled input becomes `{ status: "fulfilled", value }` and a rejected one becomes `{ status: "rejected", reason }`.',
+      'It returns a promise that waits for every input to settle, then resolves with an array holding one result per input, in input order. A fulfilled input becomes an object with `status: "fulfilled"` and its `value`, and a rejected one becomes an object with `status: "rejected"` and its `reason`.',
       'The returned promise never rejects, even when every input does. That is the whole point: a dashboard that loads five widgets wants to show the four that worked, not throw away everything because one failed.',
     ],
     examples: [
       {
-        input: 'allSettled([Promise.resolve(1), Promise.reject("no")])',
+        input: 'allSettled([ Promise.resolve(1), Promise.reject("no") ])',
         output: '[{ status: "fulfilled", value: 1 }, { status: "rejected", reason: "no" }]',
       },
       {
@@ -192,7 +192,7 @@ expect(await done).toEqual([
     ],
     hints: [
       'Keep a results array the same length as the input and a count of how many are still pending. Write each result into its own index, so finish order cannot shuffle them.',
-      'Attach both handlers with `.then(onFulfilled, onRejected)` so a rejection is recorded instead of escaping. Resolve once the pending count reaches zero.',
+      'Pass `.then` both a fulfilment and a rejection handler so a rejection is recorded instead of escaping. Resolve once the pending count reaches zero.',
       'For part 2, `Promise.resolve(x)` turns a plain value or a thenable into a promise. An empty list never reaches zero by counting down, so resolve it straight away.',
     ],
   },

@@ -12,17 +12,17 @@ const drill: InterviewDrill = {
   lesson: 'event-loop',
   problem: {
     statement: [
-      'Your app shows or hides features using flags that live on a server. Write `createFlagClient(fetchFlags)`, which returns a client with one method: `await client.isEnabled(name)` resolves to true or false.',
-      '`fetchFlags()` returns a promise for an object such as `{ darkMode: true, betaSearch: false }`. Call it lazily, the first time anyone asks for a flag, and keep the result so later questions are answered from memory. Many components ask at once while the page loads, so concurrent calls must share one request instead of each firing their own.',
+      'Your app shows or hides features using flags that live on a server. Write `createFlagClient`, which takes `fetchFlags` and returns a client with one method: `client.isEnabled(name)` resolves to true or false.',
+      '`fetchFlags()` returns a promise for an object of booleans by name, such as `darkMode: true` and `betaSearch: false`. Call it lazily, the first time anyone asks for a flag, and keep the result so later questions are answered from memory. Many components ask at once while the page loads, so concurrent calls must share one request instead of each firing their own.',
       'A flag the server does not mention is off.',
     ],
     examples: [
       {
-        input: 'client.isEnabled("darkMode") and client.isEnabled("betaSearch") called together',
+        input: 'isEnabled("darkMode") and isEnabled("betaSearch") called together',
         output: 'true and false, with fetchFlags called once',
       },
       {
-        input: 'client.isEnabled("unknown")',
+        input: 'isEnabled("unknown")',
         output: 'false',
       },
     ],
@@ -289,8 +289,8 @@ expect(fetchFlags).toHaveBeenCalledTimes(1);`,
     ],
     hints: [
       'Store the in-flight promise in a variable, not just the finished result. A second caller that arrives before the response checks that variable and awaits the same promise.',
-      'Race the request against a timer: `Promise.race([request, timeout])`, where the timeout resolves to null. Turn a rejection into null too, and clear the timer afterwards. Only cache when you got real flags.',
-      'Remember when the flags arrived (`Date.now()` at that moment). A call is fresh if `Date.now() - loadedAt < ttlMs`; otherwise start a refresh unless one is already in flight. If the refresh fails, stale flags beat `defaults`: defaults could flip features for everyone during an outage, so use them only before any fetch has succeeded.',
+      'Race the request against a timer with `Promise.race`, where the timer resolves to null. Turn a rejection into null too, and clear the timer afterwards. Only cache when you got real flags.',
+      'Remember when the flags arrived (`Date.now()` at that moment). A call is fresh if less than `ttlMs` has passed since `loadedAt`; otherwise start a refresh unless one is already in flight. If the refresh fails, stale flags beat `defaults`: defaults could flip features for everyone during an outage, so use them only before any fetch has succeeded.',
     ],
   },
 };

@@ -8,7 +8,7 @@ import type { InterviewLesson } from '../../interview-schema';
 type Part = 'lbl' | 'inp' | 'msg' | 'btn';
 type Link = 'for' | 'check' | 'desc';
 
-const AT: Record<Part, [number, number]> = { lbl: [0, 0], inp: [1, 0], msg: [2, 0], btn: [1, 1] };
+const AT: Record<Part, [number, number]> = { lbl: [0, 0], inp: [2, 0], msg: [2, 2], btn: [0, 2] };
 const NAME: Record<Part, string> = { lbl: 'LBL', inp: 'INP', msg: 'MSG', btn: 'BTN' };
 const EDGE: Record<Link, { from: Part; to: Part; label: string }> = {
   for: { from: 'lbl', to: 'inp', label: 'for' },
@@ -20,7 +20,7 @@ const EDGE: Record<Link, { from: Part; to: Part; label: string }> = {
 const field = (parts: Partial<Record<Part, Tone>>, links: Partial<Record<Link, Tone>> = {}): GraphStructure => ({
   kind: 'graph',
   id: 'field',
-  label: 'one form field',
+  label: 'field',
   directed: true,
   nodes: (Object.keys(parts) as Part[]).map((p) => ({ id: p, value: NAME[p], at: AT[p], tone: parts[p] })),
   edges: (Object.keys(links) as Link[]).map((l) => ({ from: EDGE[l].from, to: EDGE[l].to, label: EDGE[l].label, tone: links[l] })),
@@ -314,7 +314,7 @@ const lesson: InterviewLesson = {
         explain: '`for` names the field, and a role announces text when it appears. Only `aria-describedby` on the input ties a specific message to that specific field, so it is read with the field.',
       },
       scene: {
-        structures: [field({ lbl: 'idle', inp: 'idle', msg: 'idle', btn: 'idle' }, { for: 'active', check: 'active', desc: 'active' })],
+        structures: [field({ lbl: 'idle', inp: 'idle', msg: 'idle' }, { for: 'active', desc: 'active' })],
         caption: 'Ids link the parts of a field',
       },
     },

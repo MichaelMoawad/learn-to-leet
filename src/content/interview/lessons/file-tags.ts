@@ -119,7 +119,7 @@ const lesson: InterviewLesson = {
         'Then `pics` and `blog` become children of `arts`. Adding their sizes gives 18, but cat is in both and the real answer is 13.',
       ],
       scene: {
-        structures: [sizes('size', [['pics', 9], ['blog', 9], ['docs', 4]], { pics: 'visited', blog: 'visited', docs: 'visited' })],
+        structures: [sizes('size', [['pics', 9], ['blog', 9], ['docs', 4]], { pics: 'compare', blog: 'compare' })],
         vars: [
           { name: 'arts', value: 18, tone: 'bad' },
           { name: 'expected', value: 13 },
@@ -242,11 +242,11 @@ const byRank = (a, b) => /* ? */;`,
         '**Key maps by what you look up.** File name for sizes, collection name for members.',
         '**Ask what a counter costs.** Every ancestor would need updating on each add and remove.',
       ],
-      complexity: { time: 'O(c · f) per topCollections call', space: 'O(f + memberships)' },
+      complexity: { time: 'O(c · f) per topCollections call', space: 'O(f + m)' },
       scene: {
         structures: [top([['arts', 13], ['blog', 9], ['pics', 9], ['docs', 4]], { 0: 'good', 1: 'good', 2: 'good', 3: 'good' })],
         vars: [{ name: 'arts', value: 13, tone: 'good' }],
-        caption: 'c collections, f files',
+        caption: 'c collections, f files, m memberships',
         leet: { at: 'top/arts' },
       },
     },

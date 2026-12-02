@@ -26,15 +26,15 @@ const tree = (tones: Partial<Record<Node, Tone>> = {}): TreeStructure => ({
 
 const ALL_BAD: Partial<Record<Node, Tone>> = { app: 'bad', page: 'bad', chart: 'bad', table: 'bad', r1: 'bad', r2: 'bad' };
 
-/** Milliseconds each component spent rendering in one keystroke. */
+/** Milliseconds each component spent rendering in one keystroke, slowest first like a ranked profile. */
 const profile = (tones: Partial<Record<Node, Tone>> = {}): ArrayStructure => {
   const rows: { id: Node; name: string; ms: number }[] = [
-    { id: 'app', name: 'App', ms: 2 },
-    { id: 'find', name: 'Find', ms: 1 },
-    { id: 'page', name: 'Page', ms: 2 },
-    { id: 'chart', name: 'Chart', ms: 41 },
-    { id: 'table', name: 'Table', ms: 58 },
+    { id: 'table', name: 'Grid', ms: 58 },
+    { id: 'chart', name: 'Plot', ms: 41 },
     { id: 'r1', name: 'Row', ms: 6 },
+    { id: 'app', name: 'App', ms: 2 },
+    { id: 'page', name: 'Page', ms: 2 },
+    { id: 'find', name: 'Find', ms: 1 },
   ];
   return {
     kind: 'array',
@@ -67,9 +67,9 @@ const bundle = (split: boolean): GraphStructure => ({
   directed: true,
   nodes: [
     { id: 'app', value: 'APP', at: [0, 0], tone: 'good' },
-    { id: 'chart', value: 'PLOT', at: [1, 0], tone: 'good' },
-    { id: 'pdf', value: 'PDF', at: [2, 0], tone: split ? 'muted' : 'bad' },
-    { id: 'set', value: 'SET', at: [1, 1], tone: split ? 'muted' : 'bad' },
+    { id: 'chart', value: 'PLOT', at: [2, 0], tone: 'good' },
+    { id: 'pdf', value: 'PDF', at: [2, 2], tone: split ? 'muted' : 'bad' },
+    { id: 'set', value: 'SET', at: [0, 2], tone: split ? 'muted' : 'bad' },
   ],
   edges: [
     { from: 'app', to: 'chart' },
@@ -107,7 +107,7 @@ const lesson: InterviewLesson = {
       kind: 'concept',
       title: 'A dashboard that lags',
       body: [
-        'Picture the dashboard as a tree of components: an App at the top, a search box called Find, and a page holding a Chart and a Table full of rows.',
+        'Picture the dashboard as a tree of components: an App at the top, a search box called Find, and a Page holding a chart called Plot and a table called Grid, full of rows.',
         'You type one letter in Find and the whole screen hitches. Nothing is broken, it is just slow, and the interviewer wants to hear how you would approach it.',
       ],
       leet: { pose: 'idle', says: 'Slow is a symptom. The fun part is finding which component is paying for it.' },
@@ -146,11 +146,11 @@ const lesson: InterviewLesson = {
       title: 'Measure before you change',
       body: [
         'Reproduce the slow action, record it in the browser profiler and read two things: which components rendered, and how long each took. A "why did this render" helper names the prop or state that triggered it.',
-        'Here a single keystroke makes Chart and Table the costly ones, though neither uses the search text.',
+        'Here a single keystroke makes Plot and Grid the costly ones, though neither uses the search text.',
       ],
       leet: { pose: 'hint', says: 'Record the same action before and after a fix. That pair of numbers is your proof.' },
       scene: {
-        structures: [profile({ chart: 'compare', table: 'active' })],
+        structures: [profile({ chart: 'bad', table: 'bad' })],
         vars: [{ name: 'keystroke', value: '110ms' }],
         caption: 'Two components cost most of it',
         leet: { at: 'ms/table' },
@@ -160,7 +160,7 @@ const lesson: InterviewLesson = {
       kind: 'concept',
       title: 'Cause: state lives too high',
       body: [
-        'The search text lives in App, so every keystroke re-renders App and everything below it. Chart and Table redraw for a value they never read.',
+        'The search text lives in App, so every keystroke re-renders App and everything below it. Plot and Grid redraw for a value they never read.',
         'The other usual cause is the same idea in disguise: a new object or function passed as a prop on every render, which makes children look changed when they are not.',
       ],
       scene: {
@@ -175,11 +175,11 @@ const lesson: InterviewLesson = {
       title: 'Fix: colocate state, then memo',
       body: [
         'Move the search text into Find, so only Find renders when you type, and pass the result up only when needed. State should live as low as it can while still being shared.',
-        'Then wrap Chart in `memo` and give it stable props, with `useMemo` for its options, so it skips renders it does not need.',
+        'Then wrap Plot in `memo` and give it stable props, with `useMemo` for its options, so it skips renders it does not need.',
       ],
       quiz: {
-        question: 'Chart is wrapped in memo but still re-renders on every parent render. Why?',
-        code: 'const Chart = memo(ChartView);\n\n<Chart options={{ color: "blue" }} />',
+        question: 'Plot is wrapped in memo but still re-renders on every parent render. Why?',
+        code: 'const Plot = memo(PlotView);\n\n<Plot options={{ color: "blue" }} />',
         options: [
           'memo only works on class components.',
           'The options object is new on every render, so the props always differ.',
@@ -199,7 +199,7 @@ const lesson: InterviewLesson = {
       kind: 'concept',
       title: 'Long lists: render what shows',
       body: [
-        'The Table holds thousands of rows, and rendering all of them is slow at load and on every update. Only a handful fit on screen.',
+        'The Grid holds thousands of rows, and rendering all of them is slow at load and on every update. Only a handful fit on screen.',
         'Virtualise: mount just the visible rows plus a small buffer, and move that window as you scroll. Thousands of rows cost about as much as ten.',
       ],
       scene: {
@@ -218,7 +218,7 @@ const lesson: InterviewLesson = {
       ],
       scene: {
         structures: [bundle(true)],
-        vars: [{ name: 'first load', value: '180kb' }],
+        vars: [{ name: 'firstLoad', value: '180kb' }],
         caption: 'Heavy pieces wait for a click',
         leet: { at: 'bundle/app' },
       },

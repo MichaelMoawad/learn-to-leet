@@ -374,8 +374,8 @@ const lesson: InterviewLesson = {
             label: 'options',
             indices: false,
             cells: [
-              { id: 'o1', value: 'crum' },
-              { id: 'o2', value: 'pie', tone: 'active' },
+              { id: 'o1', value: 'o1', sub: 'crumble' },
+              { id: 'o2', value: 'o2', sub: 'pie', tone: 'active' },
             ],
             pointers: [{ id: 'active', at: 1 }],
           },
@@ -430,8 +430,8 @@ const lesson: InterviewLesson = {
     starter: { html, css: starterCss, js: starterJs },
     solution: { html, css: solutionCss, js: solutionJs },
     hints: [
-      'On every `input` event run `clearTimeout(timer)`, then set `timer = setTimeout(() => run(query), 300)`. Trim the text first, and if it is empty clear the results and do not search at all.',
-      'Number each search: `const id = ++latest` before the `await window.api.search(query)`, and `if (id !== latest) return` right after it. Bump `latest` when the box is emptied as well.',
+      'On every `input` event run `clearTimeout(timer)`, then start a new 300 ms `setTimeout` that runs the search and store it in `timer`. Trim the text first, and if it is empty clear the results and do not search at all.',
+      'Number each search: `const id = ++latest` before you await `window.api.search`, and right after it return early if `id !== latest`. Bump `latest` when the box is emptied as well.',
       'Keep an `active` index. ArrowDown and ArrowUp change it (wrapping around), set `aria-selected` on the options and `aria-activedescendant` on the input, and call `preventDefault()`. On Enter with an active option, copy its text to the input and close the list.',
     ],
     parts: [

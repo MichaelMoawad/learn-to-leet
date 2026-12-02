@@ -147,7 +147,7 @@ console.log('2');`,
         answer: 0,
         explain: 'f runs synchronously up to the await and logs 1. The rest of f is queued as a microtask, so the caller logs 2 first. Then the microtask logs 3.',
       },
-      scene: loop({ stack: [MAIN()], micro: [{ id: 'rest', value: 'f2', tone: 'idle' }], log: '1 2', caption: 'The rest of f waits as a microtask', at: 'micro/rest' }),
+      scene: loop({ stack: [MAIN()], micro: [{ id: 'rest', value: 'rest', tone: 'idle' }], log: '1 2', caption: 'The rest of f waits as a microtask', at: 'micro/rest' }),
     },
     {
       kind: 'challenge',

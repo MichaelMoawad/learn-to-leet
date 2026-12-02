@@ -23,7 +23,7 @@ const drill: InterviewDrill = {
         note: 'The early rejection is ignored.',
       },
       {
-        input: 'promiseAny([Promise.resolve("a"), Promise.resolve("b")])',
+        input: 'promiseAny([ Promise.resolve("a"), Promise.resolve("b") ])',
         output: 'a promise that fulfils with "a"',
       },
     ],
@@ -176,7 +176,7 @@ expect(onOk.calls).toEqual([['cached']]);`,
     hints: [
       'Resolving is easy: pass the same `resolve` to every input and the first success wins. The work is in knowing when every input has failed.',
       'Keep a reasons array the same length as the input and a count of rejections still to come. Write each reason at its own index so finish order cannot shuffle them, and reject when the count reaches zero.',
-      'Reject with `new AggregateError(reasons, message)`. An empty list never reaches zero by counting down, so reject straight away. Use `Promise.resolve(x)` so plain values work too.',
+      'Reject with a `new AggregateError`, passing it `reasons` and a message. An empty list never reaches zero by counting down, so reject straight away. Use `Promise.resolve(x)` so plain values work too.',
     ],
   },
 };

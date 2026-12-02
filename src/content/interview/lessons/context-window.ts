@@ -14,6 +14,7 @@ const paras = (tones: Partial<Record<number, Tone>> = {}): ArrayStructure => ({
   id: 'paras',
   label: 'paragraphs',
   variant: 'bars',
+  indices: false,
   cells: SIZES.map((value, i) => ({ id: 'p' + (i + 1), value, sub: 'P' + (i + 1), tone: tones[i] })),
 });
 
@@ -23,6 +24,7 @@ const chunks = (cells: { id: string; value: number; tone?: Tone }[]): ArrayStruc
   id: 'chunks',
   label: 'chunks',
   variant: 'bars',
+  indices: false,
   cells: cells.map((c, i) => ({ ...c, sub: 'ABCD'[i] })),
 });
 
@@ -32,7 +34,8 @@ const scored = (tones: Partial<Record<number, Tone>> = {}): ArrayStructure => ({
   id: 'score',
   label: 'keyword score',
   variant: 'bars',
-  cells: [1, 3, 2].map((value, i) => ({ id: 's' + i, value, sub: 'ABC'[i], tone: tones[i] })),
+  indices: false,
+  cells: [1, 2, 3].map((value, i) => ({ id: 's' + i, value, sub: 'ABC'[i], tone: tones[i] })),
 });
 
 const lesson: InterviewLesson = {
@@ -53,7 +56,7 @@ const lesson: InterviewLesson = {
   problem: {
     statement: [
       'A support assistant answers questions from long help pages, but one model call can only read a limited number of tokens. You are given the text, a budget and a function `countTokens(text)` that says how many tokens a piece of text uses.',
-      'Write `chunkText(text, maxTokens, countTokens)`. It returns an array of chunks, in order, and no chunk may use more than `maxTokens`. Paragraphs (separated by a blank line) are packed together while they fit. A paragraph that is too big on its own is split at sentence ends. No words may be lost.',
+      'Write `chunkText`, which takes `text`, `maxTokens` and `countTokens`. It returns an array of chunks, in order, and no chunk may use more than `maxTokens`. Paragraphs (separated by a blank line) are packed together while they fit. A paragraph that is too big on its own is split at sentence ends, and a sentence that is still too big is cut between words. No words may be lost.',
     ],
     examples: [
       {
@@ -195,18 +198,18 @@ const lesson: InterviewLesson = {
             kind: 'array',
             id: 'first',
             label: 'chunk 1',
-            cells: [{ id: 'a0', value: 'one' }, { id: 'a1', value: 'two', tone: 'active' }, { id: 'a2', value: 'thre', tone: 'active' }],
+            cells: [{ id: 'a0', value: 'Pay' }, { id: 'a1', value: 'by', tone: 'good' }, { id: 'a2', value: 'June', tone: 'good' }],
           },
           {
             kind: 'array',
             id: 'second',
             label: 'chunk 2',
             cells: [
-              { id: 'b0', value: 'two', tone: 'good' },
-              { id: 'b1', value: 'thre', tone: 'good' },
-              { id: 'b2', value: 'four' },
-              { id: 'b3', value: 'five' },
-              { id: 'b4', value: 'six' },
+              { id: 'b0', value: 'by', tone: 'good' },
+              { id: 'b1', value: 'June', tone: 'good' },
+              { id: 'b2', value: 'or' },
+              { id: 'b3', value: 'fees' },
+              { id: 'b4', value: 'rise' },
             ],
           },
         ],
@@ -223,10 +226,10 @@ const lesson: InterviewLesson = {
         'Skip a chunk that does not fit and try the next. Never include a score of 0. Send the winners in document order, not score order.',
       ],
       quiz: {
-        question: 'Budget 9. A has 6 tokens and score 1, B has 5 and score 3, C has 4 and score 2. What is sent?',
+        question: 'Budget 9. A has 6 tokens and score 1, B has 5 and score 2, C has 4 and score 3. What is sent?',
         options: ['B, C', 'C, B', 'A, B'],
         answer: 0,
-        explain: 'B (score 3) fits with 5, then C (score 2) fits for a total of 9. A is skipped. They go out in document order, so B then C, not by score.',
+        explain: 'C (score 3) fits with 4, then B (score 2) brings the total to 9. A no longer fits and is skipped. They go out in document order, B then C, not score order.',
       },
       scene: {
         structures: [
@@ -381,7 +384,7 @@ function selectChunks(chunks: string[], query: string, budget: number, countToke
       {
         title: 'Chunk on paragraph and sentence seams',
         brief: [
-          '`chunkText(text, maxTokens, countTokens)` returns chunks in order, each at most `maxTokens` by `countTokens`. Split on blank lines, pack paragraphs together with a blank line between them while they fit, split a paragraph that is too big at sentence ends, and cut a sentence that is still too big between words. Keep every word.',
+          '`chunkText` takes `text`, `maxTokens` and `countTokens` and returns chunks in order, each at most `maxTokens` by `countTokens`. Split on blank lines, pack paragraphs together with a blank line between them while they fit, split a paragraph that is too big at sentence ends, and cut a sentence that is still too big between words. Keep every word.',
         ],
         tests: [
           {
@@ -508,7 +511,7 @@ expect(chunkText(text, 5, count, 0)).toEqual(['One two.\\n\\nThree four five.', 
       {
         title: 'Select chunks for a query',
         brief: [
-          '`selectChunks(chunks, query, budget, countTokens)` scores each chunk by how many distinct query words it contains (whole words, ignoring case and punctuation). Take the highest scores first, earlier chunk on a tie, skip a chunk that does not fit and keep going, never take a score of 0. Return the winners in their original order.',
+          '`selectChunks` takes `chunks`, `query`, `budget` and `countTokens`. It scores each chunk by how many distinct query words it contains (whole words, ignoring case and punctuation). Take the highest scores first, earlier chunk on a tie, skip a chunk that does not fit and keep going, never take a score of 0. Return the winners in their original order.',
         ],
         tests: [
           {

@@ -267,7 +267,7 @@ const drill: InterviewDrill = {
     hints: [
       'Keep your own copy of the columns and write one `render()` that draws everything from it. A move is then: splice the card out of one column, push it onto the next, call `render()`.',
       'Re-rendering replaces every node, so the focused button disappears and focus falls back to the page. After a move, find the moved card again and focus one of its buttons. For the limit, compute each button\'s `disabled` from the neighbouring column inside `render()`, so every card updates whenever anything moves.',
-      'Use one click listener on the board and `event.target.closest(\'button\')`, with the card id and direction in `data-` attributes, instead of a listener per button.',
+      'Use one click listener on the board and `closest(\'button\')` on `event.target`, with the card id and direction in `data-` attributes, instead of a listener per button.',
     ],
     parts: [
       {

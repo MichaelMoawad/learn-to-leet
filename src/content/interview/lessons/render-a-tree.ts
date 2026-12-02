@@ -235,6 +235,7 @@ const lesson: InterviewLesson = {
       scene: {
         structures: [thread({ ada: 'active', ben: 'compare', dee: 'compare' })],
         caption: 'Ada\'s replies are a smaller thread',
+        leet: { at: 'thread/dee' },
       },
     },
     {
@@ -245,7 +246,7 @@ const lesson: InterviewLesson = {
         'Each call waits for the call above it, so the stack is exactly as deep as the thread.',
       ],
       scene: {
-        structures: [thread({ post: 'visited', ada: 'visited', ben: 'visited', cy: 'active' }), calls(['ada', 'ben', 'cy'])],
+        structures: [thread({ cy: 'active' }), calls(['ada', 'ben', 'cy'])],
         caption: 'One call per level of the thread',
       },
     },
@@ -258,7 +259,7 @@ const lesson: InterviewLesson = {
       ],
       leet: { pose: 'hint', says: 'Check replies.length before building a nested list, or leaves get an empty one.' },
       scene: {
-        structures: [thread({ post: 'visited', ada: 'visited', ben: 'visited', cy: 'good' }, { cy: 'none' }), calls(['ada', 'ben', 'cy'])],
+        structures: [thread({ cy: 'good' }, { cy: 'none' }), calls(['ada', 'ben', 'cy'])],
         caption: 'No replies, so the call returns',
       },
     },
@@ -270,7 +271,7 @@ const lesson: InterviewLesson = {
         'Only then does the top-level loop move on to Eli. The page order is Ada, Ben, Cy, Dee, Eli.',
       ],
       scene: {
-        structures: [thread({ post: 'visited', ada: 'visited', ben: 'visited', cy: 'visited', dee: 'visited', eli: 'active' }), calls(['eli'])],
+        structures: [thread({ ada: 'visited', ben: 'visited', cy: 'visited', dee: 'visited', eli: 'active' }), calls(['eli'])],
         caption: 'Siblings run only after a branch ends',
       },
     },
@@ -295,7 +296,7 @@ const lesson: InterviewLesson = {
       ],
       complexity: { time: 'O(n) for n comments', space: 'O(d) call stack for depth d' },
       scene: {
-        structures: [thread(ALL_GOOD), calls([])],
+        structures: [thread(ALL_GOOD)],
         caption: 'Every comment drawn, at any depth',
       },
     },

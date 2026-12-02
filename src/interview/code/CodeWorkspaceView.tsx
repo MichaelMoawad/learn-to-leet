@@ -28,6 +28,11 @@ import { CodeTestRow, PartHeading, TestingResultRow, type CodeRow } from './Scri
 const Editor = lazy(() => import('../../sandbox/Editor'));
 
 const DRAFT_DEBOUNCE_MS = 500;
+
+/** What the testing subject is, for the brief: "class" when the correct version declares one. */
+function subjectKind(ws: TestingWorkspace): 'class' | 'function' {
+  return new RegExp(`\\bclass\\s+${ws.subject}\\b`).test(ws.correct) ? 'class' : 'function';
+}
 const CODE_KEY = 'ts';
 const PART_KEY = 'part';
 
@@ -321,7 +326,7 @@ function CodeWorkspaceInner({ workspace: ws, storageKey, problem, onSolved }: Wo
           </>
         ) : (
           <p className="text-sm">
-            Write tests that pass on the correct version and fail on each of the {mutantNames.length} buggy ones. Your tests see the class as <code className="font-mono text-cyan">{(ws as TestingWorkspace).subject}</code>.
+            Write tests that pass on the correct version and fail on each of the {mutantNames.length} buggy ones. Your tests see the {subjectKind(ws as TestingWorkspace)} as <code className="font-mono text-cyan">{(ws as TestingWorkspace).subject}</code>.
           </p>
         )}
       </Panel>

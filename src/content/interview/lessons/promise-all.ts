@@ -11,6 +11,7 @@ const inputs = (tones: [Tone?, Tone?, Tone?] = []): ArrayStructure => ({
   kind: 'array',
   id: 'in',
   label: 'promises',
+  indices: false,
   cells: [
     { id: 'a', value: 'A', sub: '300ms', tone: tones[0] },
     { id: 'b', value: 'B', sub: '100ms', tone: tones[1] },
@@ -58,7 +59,7 @@ const lesson: InterviewLesson = {
         output: '[A result, B result, C result]',
         note: 'Results follow input order, not finish order.',
       },
-      { input: 'promiseAll([Promise.resolve(1), Promise.reject("no")])', output: 'rejects with "no"' },
+      { input: 'promiseAll([ Promise.resolve(1), Promise.reject("no") ])', output: 'rejects with "no"' },
     ],
     constraints: ['Do not call Promise.all, Promise.allSettled or Promise.race.', 'The list may hold plain values and may be empty (parts 2 and 3).'],
   },
@@ -71,7 +72,7 @@ const lesson: InterviewLesson = {
         'Three requests run at the same time. Promise A takes 300 ms, B takes 100 ms and C takes 200 ms.',
         'We want one promise that gives back all three results as an array. The array has a slot for each input, and one promise should settle once every slot is filled.',
       ],
-      scene: scene({ structures: [inputs(), slots(EMPTY)], vars: [{ name: 'left', value: 3 }], caption: 'Three inputs, three empty slots', at: 'in/b' }),
+      scene: scene({ structures: [inputs(), slots(EMPTY)], vars: [{ name: 'remaining', value: 3 }], caption: 'Three inputs, three empty slots', at: 'in/b' }),
     },
     {
       kind: 'concept',
@@ -93,7 +94,7 @@ const lesson: InterviewLesson = {
       },
       scene: scene({
         structures: [inputs(['muted', 'muted', 'muted']), slots([['b', 'bad'], ['c', 'bad'], ['a', 'bad']])],
-        vars: [{ name: 'left', value: 0 }],
+        vars: [{ name: 'remaining', value: 0 }],
         caption: 'Finish order is not input order',
         at: 'out/s0',
       }),
@@ -108,7 +109,7 @@ const lesson: InterviewLesson = {
       leet: { pose: 'hint', says: 'The index rides along with each callback. That is the whole trick.' },
       scene: scene({
         structures: [inputs(['active', 'active', 'active']), slots(EMPTY, { at: 1, tone: 'active' })],
-        vars: [{ name: 'left', value: 3, tone: 'active' }],
+        vars: [{ name: 'remaining', value: 3, tone: 'active' }],
         flows: [{ from: 'in/b', to: 'out/s1', tone: 'active' }],
         caption: 'Input i writes slot i',
         at: 'out/s1',
@@ -123,7 +124,7 @@ const lesson: InterviewLesson = {
       ],
       scene: scene({
         structures: [inputs([undefined, 'visited', undefined]), slots([['?'], ['b', 'active'], ['?']], { at: 1, tone: 'active' })],
-        vars: [{ name: 'left', value: 2 }],
+        vars: [{ name: 'remaining', value: 2 }],
         flows: [{ from: 'in/b', to: 'out/s1', tone: 'active', loop: false }],
         caption: 'B fills slot 1',
         at: 'out/s1',
@@ -138,7 +139,7 @@ const lesson: InterviewLesson = {
       ],
       scene: scene({
         structures: [inputs([undefined, 'visited', 'visited']), slots([['?'], ['b', 'visited'], ['c', 'active']], { at: 2, tone: 'active' })],
-        vars: [{ name: 'left', value: 1 }],
+        vars: [{ name: 'remaining', value: 1 }],
         flows: [{ from: 'in/c', to: 'out/s2', tone: 'active', loop: false }],
         caption: 'C fills slot 2',
         at: 'out/s2',
@@ -153,7 +154,7 @@ const lesson: InterviewLesson = {
       ],
       scene: scene({
         structures: [inputs(['visited', 'visited', 'visited']), slots([['a', 'good'], ['b', 'good'], ['c', 'good']])],
-        vars: [{ name: 'left', value: 0, tone: 'good' }],
+        vars: [{ name: 'remaining', value: 0, tone: 'good' }],
         flows: [{ from: 'in/a', to: 'out/s0', tone: 'good', loop: false }],
         caption: 'Counter at zero, so resolve',
         at: 'out/s0',
@@ -174,7 +175,7 @@ const lesson: InterviewLesson = {
       },
       scene: scene({
         structures: [inputs(['muted', 'bad', 'muted']), slots(EMPTY)],
-        vars: [{ name: 'left', value: 2 }],
+        vars: [{ name: 'remaining', value: 3 }],
         caption: 'First rejection settles everything',
         at: 'in/b',
       }),
@@ -200,7 +201,7 @@ const lesson: InterviewLesson = {
       complexity: { time: 'O(n)', space: 'O(n)' },
       scene: scene({
         structures: [inputs(['visited', 'visited', 'visited']), slots([['a', 'good'], ['b', 'good'], ['c', 'good']])],
-        vars: [{ name: 'left', value: 0, tone: 'good' }],
+        vars: [{ name: 'remaining', value: 0, tone: 'good' }],
         caption: 'Input order, whatever the finish order',
         at: 'out/s1',
       }),
@@ -371,7 +372,7 @@ expect(done.calls[0]).toEqual([['ready', 'x']]);`,
     ],
     hints: [
       'Make a results array the same length as the input and a counter of how many are still pending. Write each value into its own index, so finish order cannot shuffle them.',
-      'Pass the rejection handler straight to `.then(onFulfilled, reject)`. Rejecting twice is harmless, so the first rejection wins without extra code.',
+      'Pass `reject` straight to `.then` as its second argument. Rejecting twice is harmless, so the first rejection wins without extra code.',
       'Wrap each item in `Promise.resolve(item)` so plain values and thenables work. An empty list never counts down to zero, so resolve it before the loop.',
     ],
   },

@@ -157,7 +157,7 @@ expect(onOk.callCount).toBe(0);`,
     ],
     hints: [
       'A promise can only settle once. If you hand the same `resolve` and `reject` to every input, the first one to call either of them wins and the rest are ignored for free.',
-      'Wrap the result in `new Promise((resolve, reject) => ...)` and, for each input, attach `.then(resolve, reject)`. Do not collect results in an array: nothing needs counting.',
+      'Return a `new Promise` and, inside its executor, attach `.then(resolve, reject)` to each input. Do not collect results in an array: nothing needs counting.',
       'For part 2, `Promise.resolve(x)` turns a plain value or a thenable into a promise. An empty list never calls resolve or reject, which is exactly the behaviour you want.',
     ],
   },

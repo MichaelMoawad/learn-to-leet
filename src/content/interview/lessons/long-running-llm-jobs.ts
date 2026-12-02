@@ -112,7 +112,7 @@ const lesson: InterviewLesson = {
       scene: {
         structures: [pipe(['src', 'q', 'wkr', 'llm'])],
         vars: [{ name: 'tickets', value: 10000 }],
-        caption: 'Tickets in, summaries out, by 8am',
+        caption: '10,000 model calls, done by 8am',
         leet: { at: 'pipe/wkr' },
       },
     },
@@ -193,7 +193,7 @@ const lesson: InterviewLesson = {
           {
             kind: 'array',
             id: 'waits',
-            label: 'wait before each try',
+            label: 'wait secs',
             variant: 'bars',
             indices: false,
             cells: [
@@ -223,7 +223,7 @@ const lesson: InterviewLesson = {
       scene: {
         structures: [
           pipe(['q', 'wkr', 'llm', 'dlq'], { wkr: 'active', dlq: 'bad' }, { 'wkr>dlq': 'bad' }),
-          { kind: 'queue', id: 'dead', label: 'dead letters', items: [{ id: 'b5', value: 'b5', sub: 'tried 4', tone: 'bad' }] } as QueueStructure,
+          { kind: 'queue', id: 'dead', label: 'dead letters', items: [{ id: 'b5', value: 'b5', tone: 'bad' }] } as QueueStructure,
         ],
         vars: [{ name: 'attempts', value: 4, tone: 'bad' }],
         caption: 'After four tries, set it aside',
@@ -242,7 +242,7 @@ const lesson: InterviewLesson = {
           {
             kind: 'array',
             id: 'rate',
-            label: 'calls per minute',
+            label: 'calls/min',
             variant: 'bars',
             indices: false,
             cells: [4, 8, 10, 10, 10, 10].map((v, i) => ({ id: `m${i + 1}`, value: v, tone: (i === 2 ? 'active' : i < 2 ? 'visited' : undefined) as Tone | undefined })),
@@ -273,10 +273,10 @@ const lesson: InterviewLesson = {
             indices: false,
             cells: [
               { id: 'b1', value: 'b1', tone: 'visited' },
-              { id: 'b2', value: 'b2', tone: 'visited' },
+              { id: 'b2', value: 'b2', tone: 'compare' },
               { id: 'b3', value: 'b3', tone: 'bad' },
               { id: 'b4', value: 'b4', tone: 'visited' },
-              { id: 'b5', value: 'b5', tone: 'compare' },
+              { id: 'b5', value: 'b5', tone: 'muted' },
               { id: 'b6', value: 'b6', tone: 'visited' },
             ],
           },
@@ -284,6 +284,7 @@ const lesson: InterviewLesson = {
         vars: [
           { name: 'in', value: 6 },
           { name: 'out', value: 5 },
+          { name: 'dead', value: 1 },
         ],
         caption: 'One failed the check, one sampled',
         leet: { at: 'results/b3' },

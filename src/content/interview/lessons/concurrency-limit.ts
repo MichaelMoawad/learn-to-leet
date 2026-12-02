@@ -111,7 +111,7 @@ const lesson: InterviewLesson = {
         explain: 'Two run at a time. The first pair finishes at 100 ms and the next pair starts at once, finishing at 200 ms. A strict one-by-one version would need 400.',
       },
       scene: {
-        structures: [waiting(['A', 'B', 'C', 'D']), workers([['-', 'idle'], ['-', 'idle']])],
+        structures: [waiting(['A', 'B', 'C', 'D']), workers([['-', 'idle'], ['-', 'idle']]), out('')],
         vars: [{ name: 'next', value: 0 }, { name: 'limit', value: 2 }],
         caption: 'Two runners share one counter',
       },
@@ -171,7 +171,7 @@ const lesson: InterviewLesson = {
       },
       scene: {
         structures: [waiting(['D'], 'muted'), workers([['A', 'bad'], ['C', 'active']]), out('?b')],
-        vars: [{ name: 'failed', value: 'true', tone: 'bad' }, { name: 'inFlight', value: 2 }],
+        vars: [{ name: 'failed', value: 'true', tone: 'bad' }, { name: 'inFlight', value: 1 }],
         caption: 'A fails, D never starts',
         leet: { pose: 'oops' },
       },

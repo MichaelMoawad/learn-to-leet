@@ -7,6 +7,7 @@ import { html } from '@codemirror/lang-html';
 import { css } from '@codemirror/lang-css';
 import { javascript } from '@codemirror/lang-javascript';
 import { tags as t } from '@lezer/highlight';
+import { hangingIndent } from '../../sandbox/hangingIndent';
 
 export type UiFileKey = 'html' | 'css' | 'js';
 
@@ -14,7 +15,7 @@ const theme = EditorView.theme(
   {
     '&': { backgroundColor: 'var(--bg-1)', color: 'var(--text)', fontSize: '14px' },
     '&.cm-focused': { outline: 'none' },
-    '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.6' },
+    '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.6', fontVariantLigatures: 'none' },
     '.cm-content': { padding: '12px 0', caretColor: 'var(--cyan)' },
     '.cm-gutters': { backgroundColor: 'var(--bg-1)', color: 'var(--text-dim)', border: 'none', borderRight: '2px solid var(--line)' },
     '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--bg-2) 70%, transparent)' },
@@ -86,6 +87,7 @@ export function UiEditor({
       theme,
       highlight,
       EditorView.lineWrapping,
+      hangingIndent,
       EditorView.contentAttributes.of(describedBy ? { 'aria-label': label, 'aria-describedby': describedBy } : { 'aria-label': label }),
     ],
     [file, label, describedBy],

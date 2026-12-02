@@ -192,7 +192,7 @@ const drill: InterviewDrill = {
     solution: { html, css: solutionCss, js: solutionJs },
     hints: [
       'Build the tree from window.files with one recursive function. A folder is an li with role "treeitem", aria-expanded and a child ul with role "group". Give each treeitem an aria-label with just its own name, so a folder is not named after its contents.',
-      'Hide a collapsed folder\'s group with the hidden attribute, and flip aria-expanded and hidden together in one setExpanded function. Listen once on the tree and find the item with event.target.closest(\'[role="treeitem"]\').',
+      'Hide a collapsed folder\'s group with the hidden attribute, and flip aria-expanded and hidden together in one setExpanded function. Listen once on the tree and find the item by calling closest on event.target with the selector [role="treeitem"].',
       'For keys, work from the list of visible items (those not inside a [hidden] group). Right opens a closed folder or steps into an open one, Left closes an open folder or steps out to the parent. Set tabIndex 0 on one item and -1 on every other item in the whole tree.',
     ],
     parts: [

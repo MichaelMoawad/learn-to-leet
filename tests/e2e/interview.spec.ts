@@ -6,6 +6,7 @@ import star from '../../src/content/interview/lessons/star-stories';
 import kanban from '../../src/content/interview/drills/kanban-board-design';
 import bug from '../../src/content/interview/drills/shipped-a-bug';
 import twoSum from '../../src/content/lessons/two-sum';
+import values from '../../src/content/interview/lessons/values-round';
 
 const TOTAL = interviewModules.reduce((n, m) => n + m.items.length, 0);
 const hasTabs = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024;
@@ -25,10 +26,10 @@ test('the hub lists every module with a done count and a kind filter', async ({ 
   await expect(page.getByTestId('interview-module')).toHaveCount(interviewModules.length);
   await expect(page.getByRole('link', { name: /Stories with STAR/ })).toHaveAttribute('href', '/interview/learn/star-stories');
   await expect(page.getByRole('link', { name: /Design a Kanban board/ })).toHaveAttribute('href', '/interview/drill/kanban-board-design');
-  // Items without a file are not links.
-  const soon = page.locator('[data-testid="interview-drill-row"][data-ready="false"]').filter({ hasText: 'Why this company' });
-  await expect(soon).toContainText('Coming soon');
-  await expect(soon.getByRole('link')).toHaveCount(0);
+  // Every item has a file: all rows are links and none say Coming soon.
+  await expect(page.getByRole('link', { name: /Why this company/ })).toHaveAttribute('href', '/interview/drill/why-here');
+  await expect(page.locator('[data-ready="false"]')).toHaveCount(0);
+  await expect(page.getByText('Coming soon')).toHaveCount(0);
   await noHorizontalScroll(page);
 
   await page.getByRole('group', { name: 'Kind' }).getByRole('button', { name: 'Story', exact: true }).click();
@@ -180,12 +181,13 @@ test('LeetCode lessons still show complexity on the recap', async ({ page }) => 
   await expect(page.getByRole('region', { name: 'Complexity' })).toBeVisible();
 });
 
-test('coming soon and 404', async ({ page }) => {
+test('every item opens, and unknown or wrong-kind URLs 404', async ({ page }) => {
   await page.goto('/interview/drill/why-here');
-  await expect(page.getByText('Coming soon')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Why this company' })).toBeVisible();
+  await expect(page.getByText('Coming soon')).toHaveCount(0);
   await page.goto('/interview/learn/values-round');
-  await expect(page.getByRole('heading', { level: 1, name: 'The values round' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: values.steps[0].title })).toBeVisible();
+  await expect(page.getByText('Coming soon')).toHaveCount(0);
 
   for (const url of ['/interview/drill/not-a-question', '/interview/learn/not-a-lesson', '/interview/learn/shipped-a-bug', '/interview/drill/star-stories']) {
     await page.goto(url);

@@ -11,7 +11,7 @@ const drill: InterviewDrill = {
   minutes: 25,
   problem: {
     statement: [
-      'Your service calls a model endpoint that sometimes answers 429 (too many requests) or 503 (overloaded). Write `fetchWithRetry(request, options)` that calls `request()` and retries those two statuses.',
+      'Your service calls a model endpoint that sometimes answers 429 (too many requests) or 503 (overloaded). Write `fetchWithRetry`, which takes `request` and `options`, calls `request()` and retries those two statuses.',
       '`request` returns a promise of `{ status, headers, body }`, with lowercase header names. `options.maxAttempts` is the total number of calls allowed, including the first. When a retryable response has a `retry-after` header, it holds a number of seconds: wait that long before the next call.',
       'Any other status is returned straight away, success or not. If the last attempt is still 429 or 503, return that response without waiting again.',
     ],
@@ -161,7 +161,7 @@ expect(clock.pending()).toBe(0);`,
       {
         title: 'Exponential backoff with jitter',
         brief: [
-          'When a retryable response has no `retry-after`, back off instead. The wait after failed attempt k is `random() * min(maxDelayMs, baseDelayMs * 2^(k-1))`, with `random` from the options. Defaults: maxAttempts 3, baseDelayMs 500, maxDelayMs 30000, random Math.random. A `retry-after` still wins and is not jittered.',
+          'When a retryable response has no `retry-after`, back off instead. The wait after failed attempt k is `random()` times the smaller of `maxDelayMs` and `baseDelayMs * 2^(k-1)`, with `random` from the options. Defaults: maxAttempts 3, baseDelayMs 500, maxDelayMs 30000, random Math.random. A `retry-after` still wins and is not jittered.',
         ],
         tests: [
           {

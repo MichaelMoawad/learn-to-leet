@@ -201,7 +201,7 @@ cache.put('c', 3);`,
           order(['c', 'd', 'a'], { c: 'active' }, { head: 'active', tail: 'compare' }),
         ],
         vars: [{ name: 'key', value: 'c' }, { name: 'size', value: 3 }, { name: 'capacity', value: 3 }],
-        caption: 'put("c", 7): new value, new head, nothing evicted.',
+        caption: 'put("c", 7) updates, nothing evicted.',
       },
     },
     {
