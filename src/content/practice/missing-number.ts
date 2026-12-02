@@ -32,7 +32,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function missingNumber(nums: number[]): number {
   // Return the one number in 0..nums.length that is not in nums.
-  return -1;
 }
 `,
     },

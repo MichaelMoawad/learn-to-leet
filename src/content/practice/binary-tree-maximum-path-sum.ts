@@ -28,11 +28,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def max_path_sum(root: Optional[TreeNode]) -> int:
     # Return the largest sum of any path in the tree.
-    return 0
+    pass
 `,
       typescript: `function maxPathSum(root: TreeNode | null): number {
   // Return the largest sum of any path in the tree.
-  return 0;
 }
 `,
     },

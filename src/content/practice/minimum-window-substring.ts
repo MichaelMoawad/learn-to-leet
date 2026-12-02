@@ -32,11 +32,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def min_window(s: str, t: str) -> str:
     # Return the shortest piece of s holding every character of t, or "".
-    return ""
+    pass
 `,
       typescript: `function minWindow(s: string, t: string): string {
   // Return the shortest piece of s holding every character of t, or "".
-  return '';
 }
 `,
     },

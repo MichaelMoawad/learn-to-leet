@@ -31,11 +31,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def count_components(n: int, edges: list[list[int]]) -> int:
     # Return the number of connected groups of nodes.
-    return 0
+    pass
 `,
       typescript: `function countComponents(n: number, edges: number[][]): number {
   // Return the number of connected groups of nodes.
-  return 0;
 }
 `,
     },

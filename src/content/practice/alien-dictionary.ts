@@ -29,11 +29,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def alien_order(words: list[str]) -> str:
     # Return the letters in an order that keeps words sorted, or "" if none does.
-    return ""
+    pass
 `,
       typescript: `function alienOrder(words: string[]): string {
   // Return the letters in an order that keeps words sorted, or "" if none does.
-  return '';
 }
 `,
     },

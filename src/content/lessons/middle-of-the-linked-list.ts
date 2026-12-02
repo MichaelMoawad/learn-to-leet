@@ -184,7 +184,6 @@ const lesson: Lesson = {
 `,
       typescript: `function middleNode(head: ListNode | null): ListNode | null {
   // Return the middle node (the second middle if the length is even).
-  return null;
 }
 `,
     },

@@ -41,7 +41,7 @@ const problem: PracticeProblem = {
         pass
 
     def findMedian(self) -> float:
-        return 0.0
+        pass
 `,
       typescript: `class MedianFinder {
   constructor() {}
@@ -49,7 +49,6 @@ const problem: PracticeProblem = {
   addNum(num: number): void {}
 
   findMedian(): number {
-    return 0;
   }
 }
 `,

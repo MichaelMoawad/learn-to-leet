@@ -187,7 +187,6 @@ const lesson: Lesson = {
 `,
       typescript: `function groupAnagrams(strs: string[]): string[][] {
   // Return the words grouped so each group holds only anagrams of each other.
-  return [];
 }
 `,
     },

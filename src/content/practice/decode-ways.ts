@@ -28,11 +28,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def num_decodings(s: str) -> int:
     # Return how many letter messages the digit string can stand for.
-    return -1
+    pass
 `,
       typescript: `function numDecodings(s: string): number {
   // Return how many letter messages the digit string can stand for.
-  return -1;
 }
 `,
     },

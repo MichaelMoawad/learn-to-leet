@@ -31,7 +31,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function maxProduct(nums: number[]): number {
   // Return the largest product of a non-empty contiguous stretch.
-  return 0;
 }
 `,
     },

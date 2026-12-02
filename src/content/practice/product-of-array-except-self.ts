@@ -32,7 +32,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function productExceptSelf(nums: number[]): number[] {
   // Return a list where each spot is the product of all the other values.
-  return [];
 }
 `,
     },

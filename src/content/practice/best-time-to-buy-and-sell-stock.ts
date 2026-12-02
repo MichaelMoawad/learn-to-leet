@@ -31,7 +31,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function maxProfit(prices: number[]): number {
   // Return the best profit from one buy followed by one later sell, or 0.
-  return -1;
 }
 `,
     },

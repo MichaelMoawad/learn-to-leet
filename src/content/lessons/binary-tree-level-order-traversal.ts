@@ -201,7 +201,6 @@ const lesson: Lesson = {
 `,
       typescript: `function levelOrder(root: TreeNode | null): number[][] {
   // Return the node values grouped by level, left to right.
-  return [];
 }
 `,
     },

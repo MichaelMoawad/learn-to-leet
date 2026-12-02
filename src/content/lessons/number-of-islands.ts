@@ -173,11 +173,10 @@ const lesson: Lesson = {
     starter: {
       python: `def num_islands(grid: list[list[int]]) -> int:
     # grid cells are 1 (land) or 0 (water). Return the number of islands.
-    return 0
+    pass
 `,
       typescript: `function numIslands(grid: number[][]): number {
   // grid cells are 1 (land) or 0 (water). Return the number of islands.
-  return 0;
 }
 `,
     },

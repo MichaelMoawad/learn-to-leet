@@ -252,11 +252,10 @@ const lesson: Lesson = {
     starter: {
       python: `def can_finish(num_courses: int, prerequisites: list[list[int]]) -> bool:
     # Return True if every course can be finished, given [course, needs] pairs.
-    return False
+    pass
 `,
       typescript: `function canFinish(numCourses: number, prerequisites: number[][]): boolean {
   // Return true if every course can be finished, given [course, needs] pairs.
-  return false;
 }
 `,
     },

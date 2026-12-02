@@ -191,7 +191,6 @@ const lesson: Lesson = {
 `,
       typescript: `function lengthOfLongestSubstring(s: string): number {
   // Return the length of the longest substring with no repeated character.
-  return 0;
 }
 `,
     },

@@ -30,21 +30,19 @@ const problem: PracticeProblem = {
       python: `class Codec:
     def encode(self, strs: list[str]) -> str:
         # Pack the list into one string.
-        return ""
+        pass
 
     def decode(self, s: str) -> list[str]:
         # Unpack the string into the original list.
-        return []
+        pass
 `,
       typescript: `class Codec {
   encode(strs: string[]): string {
     // Pack the list into one string.
-    return '';
   }
 
   decode(s: string): string[] {
     // Unpack the string into the original list.
-    return [];
   }
 }
 `,

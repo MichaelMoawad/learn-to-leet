@@ -35,7 +35,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function coinChange(coins: number[], amount: number): number {
   // Return the fewest coins that sum to amount, or -1 if impossible.
-  return -2;
 }
 `,
     },

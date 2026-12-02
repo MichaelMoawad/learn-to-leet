@@ -49,7 +49,6 @@ const problem: PracticeProblem = {
   addWord(word: string): void {}
 
   search(pattern: string): boolean {
-    return false;
   }
 }
 `,

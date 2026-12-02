@@ -31,7 +31,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function findMin(nums: number[]): number {
   // Return the smallest value in the rotated sorted list.
-  return 0;
 }
 `,
     },

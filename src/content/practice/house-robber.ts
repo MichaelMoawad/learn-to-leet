@@ -31,7 +31,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function rob(nums: number[]): number {
   // Return the most you can collect without taking two adjacent items.
-  return -1;
 }
 `,
     },

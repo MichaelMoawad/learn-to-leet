@@ -27,11 +27,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def can_jump(nums: list[int]) -> bool:
     # Return True if the last pad can be reached from the first.
-    return False
+    pass
 `,
       typescript: `function canJump(nums: number[]): boolean {
   // Return true if the last pad can be reached from the first.
-  return false;
 }
 `,
     },

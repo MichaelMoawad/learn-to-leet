@@ -34,11 +34,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def find_words(board: list[list[str]], words: list[str]) -> list[str]:
     # Return every word that can be traced on the board, in any order.
-    return []
+    pass
 `,
       typescript: `function findWords(board: string[][], words: string[]): string[] {
   // Return every word that can be traced on the board, in any order.
-  return [];
 }
 `,
     },

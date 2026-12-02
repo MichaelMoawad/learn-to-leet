@@ -28,11 +28,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def longest_consecutive(nums: list[int]) -> int:
     # Return the length of the longest run of consecutive integers.
-    return 0
+    pass
 `,
       typescript: `function longestConsecutive(nums: number[]): number {
   // Return the length of the longest run of consecutive integers.
-  return 0;
 }
 `,
     },

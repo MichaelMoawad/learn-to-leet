@@ -43,7 +43,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function exist(board: string[][], word: string): boolean {
   // Return true if word can be traced through adjacent cells without reusing one.
-  return false;
 }
 `,
     },

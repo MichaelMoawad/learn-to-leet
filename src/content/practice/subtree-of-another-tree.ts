@@ -30,11 +30,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def is_subtree(root: Optional[TreeNode], sub_root: Optional[TreeNode]) -> bool:
     # Return True if sub_root matches some whole branch of root.
-    return False
+    pass
 `,
       typescript: `function isSubtree(root: TreeNode | null, subRoot: TreeNode | null): boolean {
   // Return true if subRoot matches some whole branch of root.
-  return false;
 }
 `,
     },

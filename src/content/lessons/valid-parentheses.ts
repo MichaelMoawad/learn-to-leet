@@ -171,7 +171,6 @@ const lesson: Lesson = {
 `,
       typescript: `function isValid(s: string): boolean {
   // Return true if every bracket in s is closed by the right type, in the right order.
-  return false;
 }
 `,
     },

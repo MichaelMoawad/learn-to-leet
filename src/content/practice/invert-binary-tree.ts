@@ -28,11 +28,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def invert_tree(root: Optional[TreeNode]) -> Optional[TreeNode]:
     # Return the root of the mirrored tree.
-    return root
+    pass
 `,
       typescript: `function invertTree(root: TreeNode | null): TreeNode | null {
   // Return the root of the mirrored tree.
-  return root;
 }
 `,
     },

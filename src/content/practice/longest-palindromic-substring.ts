@@ -28,11 +28,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def longest_palindrome(s: str) -> str:
     # Return the longest substring of s that is a palindrome.
-    return ""
+    pass
 `,
       typescript: `function longestPalindrome(s: string): string {
   // Return the longest substring of s that is a palindrome.
-  return '';
 }
 `,
     },

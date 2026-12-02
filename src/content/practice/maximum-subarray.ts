@@ -31,7 +31,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function maxSubArray(nums: number[]): number {
   // Return the largest sum of a non-empty contiguous run.
-  return 0;
 }
 `,
     },

@@ -30,11 +30,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def merge_two_lists(list1: Optional[ListNode], list2: Optional[ListNode]) -> Optional[ListNode]:
     # Return the head of one sorted list holding every node.
-    return None
+    pass
 `,
       typescript: `function mergeTwoLists(list1: ListNode | null, list2: ListNode | null): ListNode | null {
   // Return the head of one sorted list holding every node.
-  return null;
 }
 `,
     },

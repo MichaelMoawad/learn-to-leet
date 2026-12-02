@@ -112,13 +112,13 @@ export const legendItemWidth = (label: string, narrow: boolean) => 18 + 4 + labe
 export function Controls({ paused, onReplay, onPause, narrow }: { paused: boolean; onReplay(): void; onPause(): void; narrow: boolean }) {
   return (
     <div className="flex gap-2">
-      <Button3D variant="ghost" size="sm" onClick={onReplay} aria-label="Replay step" title="Replay step">
+      <Button3D variant="ghost" size="sm" className="max-lg:[--btn-h:40px]" onClick={onReplay} aria-label="Replay step" title="Replay step">
         <span className="flex items-center gap-1.5">
           <Icon name="replay" />
           {!narrow && <span>Replay</span>}
         </span>
       </Button3D>
-      <Button3D variant="ghost" size="sm" onClick={onPause} aria-label={paused ? 'Play scene' : 'Pause scene'} aria-pressed={paused} title={paused ? 'Play' : 'Pause'}>
+      <Button3D variant="ghost" size="sm" className="max-lg:[--btn-h:40px]" onClick={onPause} aria-label={paused ? 'Play scene' : 'Pause scene'} aria-pressed={paused} title={paused ? 'Play' : 'Pause'}>
         <span className="flex items-center gap-1.5">
           <Icon name={paused ? 'play' : 'pause'} />
           {!narrow && <span>{paused ? 'Play' : 'Pause'}</span>}

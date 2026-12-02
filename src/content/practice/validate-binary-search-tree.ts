@@ -27,11 +27,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def is_valid_bst(root: Optional[TreeNode]) -> bool:
     # Return True if the tree is a valid binary search tree.
-    return False
+    pass
 `,
       typescript: `function isValidBst(root: TreeNode | null): boolean {
   // Return true if the tree is a valid binary search tree.
-  return false;
 }
 `,
     },

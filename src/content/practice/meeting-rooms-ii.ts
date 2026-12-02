@@ -27,11 +27,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def min_meeting_rooms(bookings: list[list[int]]) -> int:
     # Return the fewest rooms that fit every booking.
-    return 0
+    pass
 `,
       typescript: `function minMeetingRooms(bookings: number[][]): number {
   // Return the fewest rooms that fit every booking.
-  return 0;
 }
 `,
     },

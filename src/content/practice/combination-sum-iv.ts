@@ -35,7 +35,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function combinationSum4(nums: number[], target: number): number {
   // Return how many ordered sequences of nums sum to target.
-  return -1;
 }
 `,
     },

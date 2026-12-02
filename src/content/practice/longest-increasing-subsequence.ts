@@ -32,7 +32,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function lengthOfLis(nums: number[]): number {
   // Return the length of the longest strictly increasing subsequence.
-  return 0;
 }
 `,
     },

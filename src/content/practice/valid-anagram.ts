@@ -34,7 +34,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function isAnagram(s: string, t: string): boolean {
   // Return true if t is a rearrangement of s.
-  return false;
 }
 `,
     },

@@ -179,7 +179,6 @@ const lesson: Lesson = {
 `,
       typescript: `function isPalindrome(s: string): boolean {
   // Return true if s reads the same both ways, ignoring case and non-alphanumerics.
-  return false;
 }
 `,
     },

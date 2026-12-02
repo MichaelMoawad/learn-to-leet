@@ -179,7 +179,6 @@ const lesson: Lesson = {
 `,
       typescript: `function climbStairs(n: number): number {
   // Return the number of ways to reach step n using hops of 1 or 2.
-  return 0;
 }
 `,
     },

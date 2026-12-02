@@ -28,11 +28,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def rob(nums: list[int]) -> int:
     # Return the maximum cash with no two neighboring stalls hit, on a ring.
-    return 0
+    pass
 `,
       typescript: `function rob(nums: number[]): number {
   // Return the maximum cash with no two neighboring stalls hit, on a ring.
-  return 0;
 }
 `,
     },

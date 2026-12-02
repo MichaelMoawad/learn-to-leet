@@ -29,11 +29,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def pacific_atlantic(heights: list[list[int]]) -> list[list[int]]:
     # Return every [row, col] whose rain can reach both oceans.
-    return []
+    pass
 `,
       typescript: `function pacificAtlantic(heights: number[][]): number[][] {
   // Return every [row, col] whose rain can reach both oceans.
-  return [];
 }
 `,
     },

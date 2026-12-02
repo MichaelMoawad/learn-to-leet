@@ -31,11 +31,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def build_tree(preorder: list[int], inorder: list[int]) -> Optional[TreeNode]:
     # Return the root of the rebuilt tree.
-    return None
+    pass
 `,
       typescript: `function buildTree(preorder: number[], inorder: number[]): TreeNode | null {
   // Return the root of the rebuilt tree.
-  return null;
 }
 `,
     },

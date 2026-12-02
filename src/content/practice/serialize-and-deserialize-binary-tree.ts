@@ -30,21 +30,19 @@ const problem: PracticeProblem = {
       python: `class Codec:
     def serialize(self, root: Optional[TreeNode]) -> str:
         # Turn the tree into a string.
-        return ""
+        pass
 
     def deserialize(self, data: str) -> Optional[TreeNode]:
         # Rebuild the tree from the string.
-        return None
+        pass
 `,
       typescript: `class Codec {
   serialize(root: TreeNode | null): string {
     // Turn the tree into a string.
-    return '';
   }
 
   deserialize(data: string): TreeNode | null {
     // Rebuild the tree from the string.
-    return null;
   }
 }
 `,

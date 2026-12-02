@@ -30,11 +30,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def kth_smallest(root: Optional[TreeNode], k: int) -> int:
     # Return the k-th smallest value, counting from 1.
-    return 0
+    pass
 `,
       typescript: `function kthSmallest(root: TreeNode | null, k: number): number {
   // Return the k-th smallest value, counting from 1.
-  return 0;
 }
 `,
     },

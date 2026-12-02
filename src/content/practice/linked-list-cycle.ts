@@ -28,11 +28,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def has_cycle(head: Optional[ListNode]) -> bool:
     # Return True if the list loops back on itself.
-    return False
+    pass
 `,
       typescript: `function hasCycle(head: ListNode | null): boolean {
   // Return true if the list loops back on itself.
-  return false;
 }
 `,
     },

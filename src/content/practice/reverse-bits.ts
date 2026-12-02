@@ -32,7 +32,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function reverseBits(n: number): number {
   // Return n with its 32 bits in reverse order, as an unsigned integer.
-  return -1;
 }
 `,
     },

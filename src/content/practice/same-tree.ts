@@ -31,11 +31,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def is_same_tree(p: Optional[TreeNode], q: Optional[TreeNode]) -> bool:
     # Return True if both trees have the same shape and values.
-    return False
+    pass
 `,
       typescript: `function isSameTree(p: TreeNode | null, q: TreeNode | null): boolean {
   // Return true if both trees have the same shape and values.
-  return false;
 }
 `,
     },

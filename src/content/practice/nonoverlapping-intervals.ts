@@ -27,11 +27,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def erase_overlap_intervals(events: list[list[int]]) -> int:
     # Return the fewest events to cancel so the rest do not overlap.
-    return 0
+    pass
 `,
       typescript: `function eraseOverlapIntervals(events: number[][]): number {
   // Return the fewest events to cancel so the rest do not overlap.
-  return 0;
 }
 `,
     },

@@ -31,7 +31,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function containsDuplicate(nums: number[]): boolean {
   // Return true if some value appears at least twice.
-  return false;
 }
 `,
     },

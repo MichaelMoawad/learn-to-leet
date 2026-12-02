@@ -182,7 +182,6 @@ const lesson: Lesson = {
 `,
       typescript: `function twoSum(nums: number[], target: number): number[] {
   // Return [i, j] with i < j where nums[i] + nums[j] === target.
-  return [];
 }
 `,
     },

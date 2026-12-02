@@ -30,11 +30,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def remove_nth_from_end(head: Optional[ListNode], n: int) -> Optional[ListNode]:
     # Remove the nth node from the end and return the head.
-    return head
+    pass
 `,
       typescript: `function removeNthFromEnd(head: ListNode | null, n: number): ListNode | null {
   // Remove the nth node from the end and return the head.
-  return head;
 }
 `,
     },

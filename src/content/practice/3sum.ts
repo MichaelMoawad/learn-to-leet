@@ -32,7 +32,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function threeSum(nums: number[]): number[][] {
   // Return all unique triplets that add up to zero.
-  return [[0, 0, 0, 0]];
 }
 `,
     },

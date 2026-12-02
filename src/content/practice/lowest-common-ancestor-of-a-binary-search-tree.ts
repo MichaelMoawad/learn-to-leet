@@ -32,11 +32,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def lowest_common_ancestor(root: TreeNode, p: TreeNode, q: TreeNode) -> TreeNode:
     # Return the deepest node with both p and q below it (or equal to it).
-    return root
+    pass
 `,
       typescript: `function lowestCommonAncestor(root: TreeNode, p: TreeNode, q: TreeNode): TreeNode | null {
   // Return the deepest node with both p and q below it (or equal to it).
-  return root;
 }
 `,
     },

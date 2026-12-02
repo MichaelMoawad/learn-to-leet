@@ -27,11 +27,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def count_substrings(s: str) -> int:
     # Return the number of palindromic substrings, counted by position.
-    return 0
+    pass
 `,
       typescript: `function countSubstrings(s: string): number {
   // Return the number of palindromic substrings, counted by position.
-  return 0;
 }
 `,
     },

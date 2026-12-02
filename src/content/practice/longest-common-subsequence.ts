@@ -35,7 +35,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function longestCommonSubsequence(text1: string, text2: string): number {
   // Return the length of the longest subsequence the two strings share.
-  return -1;
 }
 `,
     },

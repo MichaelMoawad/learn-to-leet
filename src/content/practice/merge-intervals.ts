@@ -27,11 +27,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def merge(intervals: list[list[int]]) -> list[list[int]]:
     # Return the merged slots, sorted by start.
-    return []
+    pass
 `,
       typescript: `function merge(intervals: number[][]): number[][] {
   // Return the merged slots, sorted by start.
-  return [];
 }
 `,
     },

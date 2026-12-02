@@ -216,7 +216,6 @@ const lesson: Lesson = {
 `,
       typescript: `function binarySearch(nums: number[], target: number): number {
   // Return the index of target in the sorted array nums, or -1 if it is missing.
-  return 0;
 }
 `,
     },

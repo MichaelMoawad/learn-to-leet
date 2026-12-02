@@ -216,7 +216,6 @@ const lesson: Lesson = {
 `,
       typescript: `function dailyTemperatures(temperatures: number[]): number[] {
   // For each day, return how many days until a strictly warmer day (0 if none).
-  return [];
 }
 `,
     },

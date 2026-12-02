@@ -33,13 +33,12 @@ const problem: PracticeProblem = {
 
 def clone_graph(node: Optional[Node]) -> Optional[Node]:
     # Return a deep copy of the graph that node belongs to.
-    return node
+    pass
 `,
       typescript: `// class Node { val: number; neighbors: Node[] }
 
 function cloneGraph(node: Node | null): Node | null {
   // Return a deep copy of the graph that node belongs to.
-  return node;
 }
 `,
     },

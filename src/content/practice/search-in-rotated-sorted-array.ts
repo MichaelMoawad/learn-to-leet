@@ -34,7 +34,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function search(nums: number[], target: number): number {
   // Return the index of target, or -1 if it is missing.
-  return -2;
 }
 `,
     },

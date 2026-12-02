@@ -32,7 +32,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function countBits(n: number): number[] {
   // Return an array where entry i is the number of 1 bits in i, for i from 0 to n.
-  return [];
 }
 `,
     },

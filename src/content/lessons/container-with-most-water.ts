@@ -174,7 +174,6 @@ const lesson: Lesson = {
 `,
       typescript: `function maxArea(height: number[]): number {
   // Return the largest area formed by any two walls.
-  return 0;
 }
 `,
     },

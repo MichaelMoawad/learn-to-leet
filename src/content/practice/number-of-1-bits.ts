@@ -31,7 +31,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function hammingWeight(n: number): number {
   // Return the number of 1 bits in n.
-  return -1;
 }
 `,
     },

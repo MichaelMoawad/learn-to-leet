@@ -27,11 +27,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def can_attend_meetings(sessions: list[list[int]]) -> bool:
     # Return True if no two sessions overlap.
-    return False
+    pass
 `,
       typescript: `function canAttendMeetings(sessions: number[][]): boolean {
   // Return true if no two sessions overlap.
-  return false;
 }
 `,
     },

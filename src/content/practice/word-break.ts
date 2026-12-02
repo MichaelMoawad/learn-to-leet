@@ -12,53 +12,52 @@ const problem: PracticeProblem = {
   problem: {
     statement: [
       'A hashtag generator receives one long string with all the spaces removed, and you need to know whether it can be split back into real words from a known list.',
-      'Given a string `s` and a list `word_dict` of allowed words, return `true` if `s` can be cut into a sequence of one or more words from the list, and `false` otherwise.',
+      'Given a string `s` and a list `words` of allowed words, return `true` if `s` can be cut into a sequence of one or more words from the list, and `false` otherwise.',
       'The same word may be used any number of times, and every character of `s` must be used.',
     ],
     examples: [
-      { input: 's = "sunsetbeach", word_dict = ["sun", "set", "beach", "bea"]', output: 'true', note: 'sun + set + beach.' },
-      { input: 's = "roadmaps", word_dict = ["road", "map"]', output: 'false', note: 'The final "s" is left over.' },
+      { input: 's = "sunsetbeach", words = ["sun", "set", "beach", "bea"]', output: 'true', note: 'sun + set + beach.' },
+      { input: 's = "roadmaps", words = ["road", "map"]', output: 'false', note: 'The final "s" is left over.' },
     ],
-    constraints: ['1 <= s.length <= 300', '1 <= word_dict.length <= 1000', '1 <= word_dict[i].length <= 20', 'All strings use lowercase English letters, and the words are distinct.'],
+    constraints: ['1 <= s.length <= 300', '1 <= words.length <= 1000', '1 <= words[i].length <= 20', 'All strings use lowercase English letters, and the words are distinct.'],
   },
   challenge: {
     entry: { python: 'word_break', typescript: 'wordBreak' },
     params: [
       { name: 's', type: 'json' },
-      { name: 'word_dict', type: 'json' },
+      { name: 'words', type: 'json' },
     ],
     returns: 'json',
     starter: {
-      python: `def word_break(s: str, word_dict: list[str]) -> bool:
-    # Return True if s can be split into words from word_dict.
+      python: `def word_break(s: str, words: list[str]) -> bool:
+    # Return True if s can be split into the given words.
     pass
 `,
-      typescript: `function wordBreak(s: string, word_dict: string[]): boolean {
-  // Return true if s can be split into words from word_dict.
-  return false;
+      typescript: `function wordBreak(s: string, words: string[]): boolean {
+  // Return true if s can be split into the given words.
 }
 `,
     },
     solution: {
-      python: `def word_break(s: str, word_dict: list[str]) -> bool:
-    words = set(word_dict)
+      python: `def word_break(s: str, words: list[str]) -> bool:
+    word_set = set(words)
     # ok[i] is True when the first i characters can be split into words.
     ok = [True] + [False] * len(s)
     for end in range(1, len(s) + 1):
         for start in range(end):
-            if ok[start] and s[start:end] in words:
+            if ok[start] and s[start:end] in word_set:
                 ok[end] = True
                 break
     return ok[len(s)]
 `,
-      typescript: `function wordBreak(s: string, word_dict: string[]): boolean {
-  const words = new Set(word_dict);
+      typescript: `function wordBreak(s: string, words: string[]): boolean {
+  const wordSet = new Set(words);
   // ok[i] is true when the first i characters can be split into words.
   const ok: boolean[] = new Array(s.length + 1).fill(false);
   ok[0] = true;
   for (let end = 1; end <= s.length; end++) {
     for (let start = 0; start < end; start++) {
-      if (ok[start] && words.has(s.slice(start, end))) {
+      if (ok[start] && wordSet.has(s.slice(start, end))) {
         ok[end] = true;
         break;
       }

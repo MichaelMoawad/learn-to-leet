@@ -31,11 +31,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def valid_tree(n: int, edges: list[list[int]]) -> bool:
     # Return True if the edges connect all n nodes with no cycle.
-    return False
+    pass
 `,
       typescript: `function validTree(n: number, edges: number[][]): boolean {
   // Return true if the edges connect all n nodes with no cycle.
-  return false;
 }
 `,
     },

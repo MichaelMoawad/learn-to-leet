@@ -27,11 +27,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def spiral_order(matrix: list[list[int]]) -> list[int]:
     # Return every value in clockwise spiral order.
-    return []
+    pass
 `,
       typescript: `function spiralOrder(matrix: number[][]): number[] {
   // Return every value in clockwise spiral order.
-  return [];
 }
 `,
     },

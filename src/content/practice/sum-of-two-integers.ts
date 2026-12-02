@@ -34,7 +34,6 @@ const problem: PracticeProblem = {
 `,
       typescript: `function getSum(a: number, b: number): number {
   // Return a + b using only bitwise operators and loops.
-  return 0.5;
 }
 `,
     },

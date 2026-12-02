@@ -31,11 +31,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def top_k_frequent(nums: list[int], k: int) -> list[int]:
     # Return the k most frequent values, in any order.
-    return []
+    pass
 `,
       typescript: `function topKFrequent(nums: number[], k: number): number[] {
   // Return the k most frequent values, in any order.
-  return [];
 }
 `,
     },

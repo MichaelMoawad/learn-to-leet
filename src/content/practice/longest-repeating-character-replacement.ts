@@ -30,11 +30,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def character_replacement(s: str, k: int) -> int:
     # Return the longest run of one letter reachable with at most k repaints.
-    return 0
+    pass
 `,
       typescript: `function characterReplacement(s: string, k: number): number {
   // Return the longest run of one letter reachable with at most k repaints.
-  return 0;
 }
 `,
     },

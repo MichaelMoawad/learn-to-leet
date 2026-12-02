@@ -31,11 +31,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def insert(intervals: list[list[int]], new_interval: list[int]) -> list[list[int]]:
     # Return the sorted calendar after adding and merging the new range.
-    return []
+    pass
 `,
       typescript: `function insert(intervals: number[][], newInterval: number[]): number[][] {
   // Return the sorted calendar after adding and merging the new range.
-  return [];
 }
 `,
     },

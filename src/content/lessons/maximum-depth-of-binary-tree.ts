@@ -213,7 +213,6 @@ const lesson: Lesson = {
 `,
       typescript: `function maxDepth(root: TreeNode | null): number {
   // Return the number of nodes on the longest root-to-leaf path.
-  return 0;
 }
 `,
     },

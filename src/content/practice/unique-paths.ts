@@ -30,11 +30,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def unique_paths(m: int, n: int) -> int:
     # Return the number of down/right routes from the top-left to the bottom-right.
-    return 0
+    pass
 `,
       typescript: `function uniquePaths(m: number, n: number): number {
   // Return the number of down/right routes from the top-left to the bottom-right.
-  return 0;
 }
 `,
     },

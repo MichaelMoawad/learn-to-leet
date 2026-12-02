@@ -199,7 +199,6 @@ const lesson: Lesson = {
 `,
       typescript: `function reverseList(head: ListNode | null): ListNode | null {
   // Reverse the list and return the new head.
-  return null;
 }
 `,
     },

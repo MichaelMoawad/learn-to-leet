@@ -27,11 +27,10 @@ const problem: PracticeProblem = {
     starter: {
       python: `def merge_k_lists(lists: list[Optional[ListNode]]) -> Optional[ListNode]:
     # Return the head of one sorted list holding every node.
-    return None
+    pass
 `,
       typescript: `function mergeKLists(lists: (ListNode | null)[]): ListNode | null {
   // Return the head of one sorted list holding every node.
-  return null;
 }
 `,
     },
