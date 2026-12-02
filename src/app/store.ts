@@ -10,19 +10,22 @@ export type MotionPref = 'auto' | 'reduced' | 'full';
 export interface LessonProgress {
   step: number; // 1-based
   completed: boolean;
-  solved: Partial<Record<Language, boolean>>;
+  solved: Partial<Record<SolvedKey, boolean>>;
 }
+
+/** A language for LeetCode sandboxes; 'done' for interview workspaces (SPEC 10). */
+export type SolvedKey = Language | 'done';
 
 export interface StoreState {
   progress: Record<string, LessonProgress>;
-  drafts: Record<string, Partial<Record<Language, string>>>;
+  drafts: Record<string, Partial<Record<string, string>>>; // [slug][language or workspace file key]
   prefs: { language: Language; motion: MotionPref };
 
   setStep(slug: string, step: number): void;
   markCompleted(slug: string): void;
-  markSolved(slug: string, language: Language): void;
-  setDraft(slug: string, language: Language, code: string): void; // callers debounce (500ms)
-  clearDraft(slug: string, language: Language): void;
+  markSolved(slug: string, key: SolvedKey): void;
+  setDraft(slug: string, key: string, code: string): void; // key: a Language or a workspace file key. Callers debounce (500ms)
+  clearDraft(slug: string, key: string): void;
   setLanguage(language: Language): void;
   setMotion(motion: MotionPref): void;
 }

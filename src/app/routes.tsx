@@ -8,6 +8,11 @@ const LessonPage = lazy(() => import('../pages/LessonPage'));
 // Practice pages are lazy too: problem files load one at a time on top of these.
 const PracticeList = lazy(() => import('../pages/PracticeList'));
 const PracticePage = lazy(() => import('../pages/PracticePage'));
+// Interview section (SPEC 10): the hub, lessons and drills, each its own chunk. Workspace views and
+// content files load lazily on top of these.
+const InterviewHub = lazy(() => import('../pages/InterviewHub'));
+const InterviewLessonPage = lazy(() => import('../pages/InterviewLessonPage'));
+const InterviewDrillPage = lazy(() => import('../pages/InterviewDrillPage'));
 
 // Dev only: the import sits behind the DEV check so production builds drop the gallery.
 const DevVisuals = import.meta.env.DEV
@@ -53,6 +58,30 @@ export function AppRoutes() {
         element={
           <Suspense fallback={<PageFallback />}>
             <PracticePage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/interview"
+        element={
+          <Suspense fallback={<PageFallback />}>
+            <InterviewHub />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/interview/learn/:slug"
+        element={
+          <Suspense fallback={<PageFallback />}>
+            <InterviewLessonPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/interview/drill/:slug"
+        element={
+          <Suspense fallback={<PageFallback />}>
+            <InterviewDrillPage />
           </Suspense>
         }
       />

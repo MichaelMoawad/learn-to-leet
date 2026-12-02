@@ -1,3 +1,5 @@
+import type { Quiz } from './interview-schema';
+
 export type Markdown = string; // subset: **bold**, *em*, `code`, "- " lists. No headings, images, HTML.
 export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 export type Language = 'python' | 'typescript'; // the typescript tab is labelled "JS / TS"
@@ -37,12 +39,18 @@ interface StepBase {
   body: Markdown[];     // one string per paragraph. Concept steps 25 to 80 words in total, challenge and recap 10 to 80
   leet?: { pose: LeetPose; says: string }; // 20 words or fewer, on at most 4 steps per lesson
 }
-export interface ConceptStep extends StepBase { kind: 'concept'; scene: Scene }
+export interface ConceptStep extends StepBase {
+  kind: 'concept';
+  scene: Scene;
+  quiz?: Quiz;          // optional "what happens next" check under the body (SPEC 10.2). Never gates the step.
+}
 export interface ChallengeStep extends StepBase { kind: 'challenge' }
 export interface RecapStep extends StepBase {
   kind: 'recap';
   takeaways: Markdown[]; // 3 to 5
-  complexity: { time: string; space: string };
+  // Optional in the type so design and story interview lessons can leave it out. check-content still
+  // requires it for LeetCode lessons and for code interview lessons.
+  complexity?: { time: string; space: string };
   scene?: Scene;         // if absent, the last concept scene stays up
 }
 export type Step = ConceptStep | ChallengeStep | RecapStep;

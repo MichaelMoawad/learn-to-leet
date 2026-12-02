@@ -1,11 +1,10 @@
 import { Link } from 'react-router';
-import type { Lesson, RecapStep } from '../content/schema';
+import type { RecapStep } from '../content/schema';
 import { Markdown } from '../ui/Markdown';
 import { YoullLearn } from './YoullLearn';
-import { nextAvailableLesson } from '../app/course';
+import type { CourseNav, LessonLike } from './courseNav';
 
-export function Recap({ lesson, step }: { lesson: Lesson; step: RecapStep }) {
-  const next = nextAvailableLesson(lesson.slug);
+export function Recap({ lesson, step, next }: { lesson: LessonLike; step: RecapStep; next?: CourseNav['next'] }) {
   return (
     <div className="space-y-4">
       <section aria-label="Takeaways" className="border-2 border-line bg-bg-1 p-4">
@@ -22,6 +21,7 @@ export function Recap({ lesson, step }: { lesson: Lesson; step: RecapStep }) {
         </ul>
       </section>
 
+      {step.complexity && (
       <section aria-label="Complexity" className="grid grid-cols-2 gap-3">
         <div className="border-2 border-line bg-bg-1 p-3">
           <p className="label text-xs">Time</p>
@@ -32,13 +32,14 @@ export function Recap({ lesson, step }: { lesson: Lesson; step: RecapStep }) {
           <p className="mt-1 font-mono text-lg text-text">{step.complexity.space}</p>
         </div>
       </section>
+      )}
 
       <YoullLearn items={lesson.youllLearn} ticked />
 
       <p className="text-sm text-text-dim">
         <span className="label mr-2 text-xs text-magenta">Coming up</span>
         {next ? (
-          <Link to={`/learn/${next.slug}`} className="text-text underline decoration-cyan underline-offset-4">
+          <Link to={next.path} className="text-text underline decoration-cyan underline-offset-4">
             {next.title}
           </Link>
         ) : (

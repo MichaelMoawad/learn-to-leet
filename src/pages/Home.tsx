@@ -12,6 +12,7 @@ import { MotionToggle } from '../lesson/MotionToggle';
 import { SectionSwitch } from '../ui/SectionSwitch';
 import { PRACTICE_TOTAL, practiceList } from '../content/practice';
 import { solvedCount } from '../practice/progress';
+import { INTERVIEW_TOTAL, interviewDoneCount, interviewItems } from '../content/interview';
 
 export default function Home() {
   const navigate = useNavigate();
@@ -27,7 +28,7 @@ export default function Home() {
 
   return (
     <div className="min-h-dvh">
-      <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-8">
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:gap-4 sm:px-8">
         <SectionSwitch current="lessons" />
         <MotionToggle />
       </header>
@@ -79,6 +80,7 @@ export default function Home() {
         ))}
 
         <PracticeSection progress={progress} />
+        <InterviewSection progress={progress} />
       </main>
 
       <footer className="mx-auto max-w-6xl border-t-2 border-line px-4 py-8 text-sm text-text-dim sm:px-8">
@@ -160,6 +162,34 @@ function PracticeSection({ progress }: { progress: Record<string, LessonProgress
         </div>
         <Button3D href="/practice" variant="secondary" size="lg" onClick={clientNav(navigate, '/practice')} className="shrink-0 self-start sm:self-center">
           Open practice
+        </Button3D>
+      </div>
+    </section>
+  );
+}
+
+function InterviewSection({ progress }: { progress: Record<string, LessonProgress> }) {
+  const navigate = useNavigate();
+  const done = interviewDoneCount(progress);
+  const ready = interviewItems.filter((i) => i.ready).length;
+  return (
+    <section aria-labelledby="interview-heading" className="border-t-2 border-line py-10">
+      <p className="label text-xs">Interview prep</p>
+      <div className="pixel-corners mt-4 flex flex-col gap-6 border-2 border-line bg-bg-1 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="max-w-2xl">
+          <h2 id="interview-heading" className="font-display text-xl leading-tight font-semibold">
+            Beyond LeetCode
+          </h2>
+          <p className="mt-2 text-text-dim">
+            The practical rounds: async JavaScript, building with changing requirements, browser coding, design and behavioural
+            stories. Lessons first, then drills.
+          </p>
+          <p className="mt-3 font-mono text-sm text-text-dim" data-testid="home-interview-done">
+            <span className="text-green">{done}</span> / {INTERVIEW_TOTAL} done, {ready} ready to try
+          </p>
+        </div>
+        <Button3D href="/interview" variant="secondary" size="lg" onClick={clientNav(navigate, '/interview')} className="shrink-0 self-start sm:self-center">
+          Open interview prep
         </Button3D>
       </div>
     </section>

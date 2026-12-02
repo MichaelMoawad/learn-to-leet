@@ -1,4 +1,4 @@
-import type { Lesson, Scene } from '../content/schema';
+import type { Scene, Step } from '../content/schema';
 
 const EMPTY: Scene = { structures: [] };
 
@@ -6,7 +6,7 @@ const EMPTY: Scene = { structures: [] };
  * One scene per step, in order. Challenge steps and recap steps without a scene repeat the
  * previous scene (or the first concept scene when nothing came before).
  */
-export function scenesForLesson(lesson: Lesson): Scene[] {
+export function scenesForLesson(lesson: { steps: Step[] }): Scene[] {
   const first = lesson.steps.find((s) => s.kind === 'concept');
   let prev: Scene = first && first.kind === 'concept' ? first.scene : EMPTY;
   return lesson.steps.map((step) => {

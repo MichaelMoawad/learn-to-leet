@@ -1,216 +1,33 @@
 // npm run check-content [slug]  (SPEC 4.6)
-// The definition of done for every lesson and practice problem: schema and size rules, copy rules,
-// references, and both reference solutions passing while both starters compile and fail. Python
-// runs through the `pyodide` npm package, JS / TS through Sucrase, both through the same harness as
-// the browser. Lesson and practice files are loaded from disk because import.meta.glob only exists
-// inside Vite. The slug argument may name a lesson or a practice problem.
+// The definition of done for every lesson, practice problem and interview lesson or drill: schema
+// and size rules, copy rules, references, and both reference solutions passing while both starters
+// compile and fail. Python runs through the `pyodide` npm package, JS / TS through Sucrase, both
+// through the same harness as the browser. Files are loaded from disk because import.meta.glob only
+// exists inside Vite. The slug argument may name any kind of file. The rules that need no code run
+// live in content-rules.ts, shared with the unit tests. Interview code, testing and UI workspaces
+// are run by their own checkers (SPEC 10.2), imported on demand.
 // Scene bounds: every lesson's composed scenes (Leet included) must fit 480 by 480 px at scale 1
 // (SPEC 3.1 rule 4), measured with the engine's own visual/compose.ts.
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
-import type { CellInput, Challenge, Json, Language, Lesson, Pointer, PracticeProblem, Scene, Step, Structure, ValueType } from '../src/content/schema.ts';
+import type { Challenge, Json, Language, Lesson, PracticeProblem, ValueType } from '../src/content/schema.ts';
+import type { CodeWorkspace, InterviewItem, TestingWorkspace, UiWorkspace } from '../src/content/interview-schema.ts';
 import { allLessonSlugs } from '../src/content/modules.ts';
 import { manifest, type PracticeEntry } from '../src/content/practice/manifest.ts';
 import { buildRequest, type FromWorker, type TestEndMessage } from '../src/sandbox/protocol.ts';
 import { compareValues, jsonEqual, judge, validators } from '../src/sandbox/compare.ts';
 import { runJs } from '../src/sandbox/harness/js.ts';
 import { runPython, type PyRuntime } from '../src/sandbox/harness/python.ts';
-import { composeLesson } from '../src/visual/compose.ts';
-import { scenesForLesson } from '../src/lesson/scenes.ts';
+import { interviewModules } from '../src/content/interview/modules.ts';
+import { checkInterviewItem, checkInterviewManifest, checkLessonSteps, checkMarkdown, eachString, EM_DASH, EN_DASH, IDENT, totalWords, words } from './content-rules.ts';
 
 const contentDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/content');
 const lessonsDir = path.join(contentDir, 'lessons');
 const practiceDir = path.join(contentDir, 'practice');
+const interviewLessonsDir = path.join(contentDir, 'interview', 'lessons');
+const interviewDrillsDir = path.join(contentDir, 'interview', 'drills');
 const PRACTICE_SKIP = new Set(['index.ts', 'manifest.ts']);
-const EM_DASH = '\u2014';
-const EN_DASH = '\u2013';
-
-// ---------- helpers ----------
-
-const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
-const totalWords = (xs: string[]) => xs.reduce((n, s) => n + words(s), 0);
-const cellValue = (c: CellInput) => (typeof c === 'object' ? c.value : c);
-const IDENT = /^[A-Za-z_$][\w$]*$/;
-
-/** Walk every string in the lesson with a readable path. */
-function eachString(v: unknown, at: string, fn: (s: string, at: string) => void): void {
-  if (typeof v === 'string') fn(v, at);
-  else if (Array.isArray(v)) v.forEach((x, i) => eachString(x, `${at}[${i}]`, fn));
-  else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) eachString(x, at ? `${at}.${k}` : k, fn);
-}
-
-// ---------- schema, size and reference rules ----------
-
-function checkStructure(s: Structure, where: string, out: string[]): void {
-  const err = (m: string) => out.push(`${where} ${s.kind} "${s.id}": ${m}`);
-  const cellText = (v: string | number, what: string) => {
-    if (String(v).length > 4) err(`${what} "${v}" is longer than 4 characters`);
-  };
-  const checkCell = (c: CellInput, what: string) => {
-    cellText(cellValue(c), what);
-    if (typeof c === 'object' && c.h !== undefined && !(Number.isInteger(c.h) && c.h >= 0 && c.h <= 4)) err(`${what} h=${c.h} must be 0 to 4`);
-  };
-  const uniqueIds = (ids: string[], what: string) => {
-    const seen = new Set<string>();
-    for (const id of ids) {
-      if (seen.has(id)) err(`duplicate ${what} id "${id}"`);
-      seen.add(id);
-    }
-    return seen;
-  };
-  const checkPointers = (ps: Pointer[] | undefined, resolves: (at: number | string) => boolean) => {
-    uniqueIds((ps ?? []).map((p) => p.id), 'pointer');
-    for (const p of ps ?? []) if (!resolves(p.at)) err(`pointer "${p.id}" points at missing "${p.at}"`);
-  };
-
-  switch (s.kind) {
-    case 'array': {
-      if (s.cells.length > 10) err(`has ${s.cells.length} cells, max 10`);
-      s.cells.forEach((c, i) => checkCell(c, `cell ${i}`));
-      const ids = uniqueIds(s.cells.flatMap((c) => (typeof c === 'object' && c.id ? [c.id] : [])), 'cell');
-      checkPointers(s.pointers, (at) => (typeof at === 'number' ? Number.isInteger(at) && at >= 0 && at < s.cells.length : ids.has(at)));
-      if (s.window) {
-        const [a, b] = s.window;
-        if (!(Number.isInteger(a) && Number.isInteger(b) && a >= 0 && a <= b && b < s.cells.length)) err(`window [${a}, ${b}] is outside the cells`);
-      }
-      if (s.variant === 'bars' && s.cells.some((c) => typeof cellValue(c) !== 'number')) err('bars need numeric values');
-      break;
-    }
-    case 'hashmap':
-      if (s.entries.length > 8) err(`has ${s.entries.length} entries, max 8`);
-      uniqueIds(s.entries.map((e) => String(e.key)), 'key');
-      break;
-    case 'stack':
-    case 'queue':
-      if (s.items.length > 6) err(`has ${s.items.length} items, max 6`);
-      s.items.forEach((c, i) => checkCell(c, `item ${i}`));
-      uniqueIds(s.items.flatMap((c) => (typeof c === 'object' && c.id ? [c.id] : [])), 'item');
-      break;
-    case 'linkedList': {
-      if (s.nodes.length > 6) err(`has ${s.nodes.length} nodes, max 6`);
-      const ids = uniqueIds(s.nodes.map((n) => n.id), 'node');
-      for (const n of s.nodes) {
-        cellText(n.value, `node "${n.id}" value`);
-        if (n.next != null && !ids.has(n.next)) err(`node "${n.id}" next points at missing "${n.next}"`);
-      }
-      checkPointers(s.pointers, (at) => (typeof at === 'number' ? at >= 0 && at < s.nodes.length : ids.has(at)));
-      break;
-    }
-    case 'tree': {
-      if (s.nodes.length > 9) err(`has ${s.nodes.length} nodes, max 9`);
-      const ids = uniqueIds(s.nodes.map((n) => n.id), 'node');
-      const byId = new Map(s.nodes.map((n) => [n.id, n]));
-      for (const n of s.nodes) {
-        cellText(n.value, `node "${n.id}" value`);
-        if (n.left !== undefined && !ids.has(n.left)) err(`node "${n.id}" left points at missing "${n.left}"`);
-        if (n.right !== undefined && !ids.has(n.right)) err(`node "${n.id}" right points at missing "${n.right}"`);
-      }
-      if (s.root !== null && !ids.has(s.root)) err(`root points at missing "${s.root}"`);
-      if (s.root !== null && byId.has(s.root)) {
-        // Depth and cycle check from the root.
-        const visited = new Set<string>();
-        const depth = (id: string | undefined, d: number): number => {
-          if (id === undefined || !byId.has(id)) return d - 1;
-          if (visited.has(id)) {
-            err(`node "${id}" is reached twice (not a tree)`);
-            return d;
-          }
-          visited.add(id);
-          const n = byId.get(id)!;
-          return Math.max(depth(n.left, d + 1), depth(n.right, d + 1));
-        };
-        const levels = depth(s.root, 1);
-        if (levels > 4) err(`is ${levels} levels deep, max 4`);
-      }
-      checkPointers(s.pointers, (at) => ids.has(String(at)));
-      break;
-    }
-    case 'graph': {
-      const ids = uniqueIds(s.nodes.map((n) => n.id), 'node');
-      const spots = new Set<string>();
-      for (const n of s.nodes) {
-        if (n.value !== undefined) cellText(n.value, `node "${n.id}" value`);
-        const [c, r] = n.at;
-        if (!(Number.isInteger(c) && Number.isInteger(r) && c >= 0 && c < 5 && r >= 0 && r < 4)) err(`node "${n.id}" at [${c}, ${r}] is outside the 5 by 4 grid`);
-        if (spots.has(`${c},${r}`)) err(`two nodes share [${c}, ${r}]`);
-        spots.add(`${c},${r}`);
-      }
-      for (const e of s.edges) {
-        if (!ids.has(e.from)) err(`edge from missing "${e.from}"`);
-        if (!ids.has(e.to)) err(`edge to missing "${e.to}"`);
-      }
-      checkPointers(s.pointers, (at) => ids.has(String(at)));
-      break;
-    }
-    case 'grid': {
-      const rows = s.rows.length;
-      const cols = Math.max(0, ...s.rows.map((r) => r.length));
-      if (rows > 6 || cols > 6) err(`is ${rows} by ${cols}, max 6 by 6`);
-      if (s.rows.some((r) => r.length !== cols)) err('rows have different lengths');
-      s.rows.forEach((r, ri) => r.forEach((c, ci) => checkCell(c, `cell ${ri},${ci}`)));
-      uniqueIds((s.pointers ?? []).map((p) => p.id), 'pointer');
-      for (const p of s.pointers ?? []) {
-        const [r, c] = p.at;
-        if (!(r >= 0 && r < rows && c >= 0 && c < (s.rows[r]?.length ?? 0))) err(`pointer "${p.id}" at [${r}, ${c}] is outside the grid`);
-      }
-      break;
-    }
-  }
-}
-
-function checkScene(scene: Scene, where: string, out: string[]): void {
-  if (!scene.structures.length) out.push(`${where}: scene has no structures`);
-  const ids = new Set<string>();
-  for (const s of scene.structures) {
-    if (ids.has(s.id)) out.push(`${where}: duplicate structure id "${s.id}"`);
-    ids.add(s.id);
-    checkStructure(s, where, out);
-  }
-  if (scene.structures[0]?.beside) out.push(`${where}: the first structure cannot be "beside"`);
-}
-
-const SCENE_MAX = 480;
-
-/** The whole lesson's scenes, composed by the visual engine, fit 480 by 480; flow and Leet keys exist. */
-function checkSceneBounds(lesson: Lesson, out: string[]): void {
-  const scenes = scenesForLesson(lesson);
-  let composed;
-  try {
-    composed = composeLesson(scenes);
-  } catch (e) {
-    out.push(`scenes: compose failed: ${e instanceof Error ? e.message : String(e)}`);
-    return;
-  }
-  const { w, h } = composed.bounds;
-  if (w > SCENE_MAX || h > SCENE_MAX) {
-    out.push(`scenes: composed bounds ${Math.ceil(w)} by ${Math.ceil(h)} px exceed ${SCENE_MAX} by ${SCENE_MAX} (try \`beside\` or fewer cells)`);
-  }
-  lesson.steps.forEach((step, i) => {
-    const scene = 'scene' in step ? step.scene : undefined;
-    if (!scene) return;
-    const c = composed.scenes[i];
-    const keys = new Set([...c.blocks.map((b) => b.key), ...c.markers.map((m) => m.key)]);
-    for (const f of scene.flows ?? []) {
-      for (const k of [f.from, f.to]) if (!keys.has(k)) out.push(`step ${i + 1}: flow key "${k}" is not an element in the scene`);
-    }
-    if (scene.leet?.at && !keys.has(scene.leet.at)) out.push(`step ${i + 1}: leet.at "${scene.leet.at}" is not an element in the scene`);
-  });
-}
-
-function checkStep(step: Step, i: number, out: string[]): void {
-  const where = `step ${i + 1}`;
-  if (words(step.title) > 6) out.push(`${where}: title "${step.title}" has more than 6 words`);
-  const w = totalWords(step.body);
-  const [min, max] = step.kind === 'concept' ? [25, 80] : [10, 80];
-  if (w < min || w > max) out.push(`${where}: body has ${w} words, needs ${min} to ${max}`);
-  if (step.leet && words(step.leet.says) > 20) out.push(`${where}: Leet says more than 20 words`);
-  if (step.kind === 'concept') checkScene(step.scene, where, out);
-  if (step.kind === 'recap') {
-    if (step.takeaways.length < 3 || step.takeaways.length > 5) out.push(`${where}: ${step.takeaways.length} takeaways, needs 3 to 5`);
-    if (step.scene) checkScene(step.scene, where, out);
-  }
-}
 
 function checkChallenge(c: Challenge, lesson: Lesson, out: string[]): void {
   const langs: Language[] = ['python', 'typescript'];
@@ -264,20 +81,11 @@ function checkLesson(lesson: Lesson, slug: string): string[] {
   if (!allLessonSlugs.includes(slug)) out.push('slug is not listed in modules.ts');
   if (!['easy', 'medium', 'hard'].includes(lesson.difficulty)) out.push(`unknown difficulty "${lesson.difficulty}"`);
   if (!(lesson.minutes > 0)) out.push('minutes must be positive');
-  if (lesson.youllLearn.length < 3 || lesson.youllLearn.length > 4) out.push(`youllLearn has ${lesson.youllLearn.length} items, needs 3 or 4`);
   if (!lesson.problem.statement.length) out.push('problem statement is empty');
   if (!lesson.problem.examples.length) out.push('problem has no examples');
 
-  const steps = lesson.steps;
-  if (steps.length < 5 || steps.length > 10) out.push(`${steps.length} steps, needs 5 to 10`);
-  const challenges = steps.filter((s) => s.kind === 'challenge').length;
-  if (challenges !== 1) out.push(`${challenges} challenge steps, needs exactly 1`);
-  if (steps[steps.length - 1]?.kind !== 'recap') out.push('the last step must be the recap');
-  if (steps.filter((s) => s.kind === 'recap').length !== 1) out.push('needs exactly one recap step');
-  const leets = steps.filter((s) => s.leet).length;
-  if (leets > 4) out.push(`Leet speaks on ${leets} steps, max 4`);
-  steps.forEach((s, i) => checkStep(s, i, out));
-  checkSceneBounds(lesson, out);
+  // Steps, scenes, quizzes, bounds and the Markdown subset in bodies and takeaways.
+  checkLessonSteps(lesson, out, { requireComplexity: true });
   checkChallenge(lesson.challenge, lesson, out);
 
   // Copy rules.
@@ -287,17 +95,7 @@ function checkLesson(lesson: Lesson, slug: string): string[] {
     // Test data may legitimately be empty (an empty input string), copy may not.
     if (!s.trim() && !at.startsWith('challenge.tests')) out.push(`${at}: empty string`);
   });
-  const markdown: [string[], string][] = [
-    [lesson.problem.statement, 'problem.statement'],
-    ...steps.flatMap((s, i): [string[], string][] => [[s.body, `step ${i + 1} body`], ...(s.kind === 'recap' ? [[s.takeaways, `step ${i + 1} takeaways`] as [string[], string]] : [])]),
-  ];
-  for (const [paras, at] of markdown) {
-    for (const p of paras) {
-      if (/^\s*#/m.test(p)) out.push(`${at}: Markdown headings are not allowed`);
-      if (/!\[/.test(p)) out.push(`${at}: Markdown images are not allowed`);
-      if (/<\/?[a-z][^>]*>/i.test(p)) out.push(`${at}: HTML is not allowed`);
-    }
-  }
+  checkMarkdown(lesson.problem.statement, 'problem.statement', out);
   return out;
 }
 
@@ -642,22 +440,89 @@ async function checkFile(kind: 'lesson' | 'practice', dir: string, file: string)
   return problems.length === 0;
 }
 
+// ---------- interview lessons and drills (SPEC 10.2) ----------
+
+type Checker = (ws: CodeWorkspace | TestingWorkspace | UiWorkspace) => Promise<string[]>;
+const checkers = new Map<string, Promise<Checker>>();
+
+/**
+ * The per-kind checker that runs the workspace's reference code. Imported on demand so this script
+ * still runs when a workspace engine is missing or broken: only files of that kind fail.
+ */
+function checkerFor(kind: 'code' | 'testing' | 'ui'): Promise<Checker> {
+  const which = kind === 'ui' ? 'ui' : 'code';
+  let p = checkers.get(which);
+  if (!p) {
+    p =
+      which === 'ui'
+        ? import('../src/interview/ui/check.ts').then((m) => m.checkUiWorkspace as Checker)
+        : import('../src/interview/code/check.ts').then((m) => m.checkCodeWorkspace as Checker);
+    checkers.set(which, p);
+  }
+  return p;
+}
+
+async function checkInterviewFile(kind: 'lesson' | 'drill', dir: string, file: string): Promise<boolean> {
+  const slug = file.replace(/\.ts$/, '');
+  const problems: string[] = [];
+  let summary = '';
+  try {
+    const full = path.join(dir, file);
+    const mod = (await import(pathToFileURL(full).href)) as { default?: InterviewItem };
+    const item = mod.default;
+    if (!item) problems.push('no default export');
+    else {
+      problems.push(...checkInterviewItem(item, slug, kind, await readFile(full, 'utf8')));
+      const ws = item.workspace;
+      const parts = [ws?.kind ?? 'no workspace', kind === 'lesson' && 'steps' in item ? `${item.steps.length} steps` : ''];
+      if (ws && (ws.kind === 'code' || ws.kind === 'testing' || ws.kind === 'ui')) {
+        try {
+          const found = await (await checkerFor(ws.kind))(ws);
+          problems.push(...found.map((m) => `workspace: ${m}`));
+          parts.push('reference code checked');
+        } catch (e) {
+          problems.push(`the ${ws.kind} workspace checker failed: ${e instanceof Error ? e.message : String(e)}`);
+        }
+      }
+      summary = parts.filter(Boolean).join(', ');
+    }
+  } catch (e) {
+    problems.push(`crashed: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  const label = `interview/${slug}`;
+  if (problems.length) console.error(`FAIL ${label}: ${problems.join('; ')}`);
+  else console.log(`OK   ${label} (${summary})`);
+  return problems.length === 0;
+}
+
+const tsFiles = async (dir: string, skip = new Set<string>()) =>
+  (await readdir(dir).catch(() => [] as string[])).filter((f) => f.endsWith('.ts') && !skip.has(f)).sort();
+
 async function main(): Promise<void> {
   const only = process.argv[2];
-  const lessonFiles = (await readdir(lessonsDir)).filter((f) => f.endsWith('.ts')).sort();
-  const practiceFiles = (await readdir(practiceDir)).filter((f) => f.endsWith('.ts') && !PRACTICE_SKIP.has(f)).sort();
+  const lessonFiles = await tsFiles(lessonsDir);
+  const practiceFiles = await tsFiles(practiceDir, PRACTICE_SKIP);
+  const interviewLessonFiles = await tsFiles(interviewLessonsDir);
+  const interviewDrillFiles = await tsFiles(interviewDrillsDir);
   let failed = 0;
   let checked = 0;
+  const wanted = (file: string) => !only || file === `${only}.ts`;
 
-  for (const file of lessonFiles) {
-    if (only && file !== `${only}.ts`) continue;
+  for (const file of lessonFiles.filter(wanted)) {
     checked++;
     if (!(await checkFile('lesson', lessonsDir, file))) failed++;
   }
-  for (const file of practiceFiles) {
-    if (only && file !== `${only}.ts`) continue;
+  for (const file of practiceFiles.filter(wanted)) {
     checked++;
     if (!(await checkFile('practice', practiceDir, file))) failed++;
+  }
+  for (const file of interviewLessonFiles.filter(wanted)) {
+    checked++;
+    if (!(await checkInterviewFile('lesson', interviewLessonsDir, file))) failed++;
+  }
+  for (const file of interviewDrillFiles.filter(wanted)) {
+    checked++;
+    if (!(await checkInterviewFile('drill', interviewDrillsDir, file))) failed++;
   }
 
   if (!only || manifest.some((e) => e.slug === only)) {
@@ -671,9 +536,29 @@ async function main(): Promise<void> {
     }
   }
 
+  const interviewEntries = interviewModules.flatMap((m) => m.items);
+  if (!only || interviewEntries.some((e) => e.slug === only)) {
+    const problems = checkInterviewManifest({ lessons: interviewLessonFiles, drills: interviewDrillFiles });
+    const written = interviewLessonFiles.length + interviewDrillFiles.length;
+    if (problems.length) {
+      failed++;
+      console.error(`FAIL interview manifest: ${problems.join('; ')}`);
+    } else {
+      console.log(`OK   interview manifest (${interviewEntries.length} items in ${interviewModules.length} modules: ${written} written, ${interviewEntries.length - written} to go)`);
+    }
+  }
+
   if (only && checked === 0) {
     const entry = manifest.find((e) => e.slug === only);
-    console.error(`FAIL ${only}: ${entry?.lesson ? `comes from the lesson "${entry.lesson}"; check that slug instead` : entry ? 'no practice file yet' : 'no lesson or practice file'}`);
+    const interview = interviewEntries.find((e) => e.slug === only);
+    const why = entry?.lesson
+      ? `comes from the lesson "${entry.lesson}"; check that slug instead`
+      : entry
+        ? 'no practice file yet'
+        : interview
+          ? `no interview ${interview.kind} file yet`
+          : 'no lesson, practice or interview file';
+    console.error(`FAIL ${only}: ${why}`);
     failed++;
   }
   process.exit(failed ? 1 : 0);

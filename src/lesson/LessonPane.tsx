@@ -1,6 +1,6 @@
 import { useMemo, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react';
-import type { Lesson, Scene } from '../content/schema';
-import { Sandbox } from '../sandbox/Sandbox';
+import type { Scene } from '../content/schema';
+import type { LessonLike } from './courseNav';
 import { Visual } from '../visual/Visual';
 import { composeLesson } from '../visual/compose';
 import { Tabs, tabId, tabPanelId } from '../ui/Tabs';
@@ -9,10 +9,6 @@ import { useWideLayout } from './useWideLayout';
 
 export type PaneTab = 'visual' | 'code';
 
-const TABS = [
-  { id: 'visual' as const, label: 'Visual' },
-  { id: 'code' as const, label: 'Code' },
-];
 const PREFIX = 'pane';
 
 /**
@@ -52,22 +48,35 @@ export function LessonPane({
   onTab,
   text,
   textRef,
+  work,
+  workLabel = 'Code',
 }: {
-  lesson: Lesson;
+  lesson: LessonLike;
   index: number;
   tab: PaneTab;
   onTab(tab: PaneTab): void;
   text: ReactNode;
   textRef?: Ref<HTMLDivElement>;
+  /** The right column: the sandbox for LeetCode lessons, the workspace for interview lessons. */
+  work(opts: { wide: boolean; isChallenge: boolean }): ReactNode;
+  /** Tab and region name for the right column below 1024px. */
+  workLabel?: string;
 }) {
   const wide = useWideLayout();
   const scenes = useMemo(() => scenesForLesson(lesson), [lesson]);
   const visualH = useMemo(() => desiredVisualHeight(scenes), [scenes]);
   const isChallenge = lesson.steps[index].kind === 'challenge';
+  const tabs = useMemo(
+    () => [
+      { id: 'visual' as const, label: 'Visual' },
+      { id: 'code' as const, label: workLabel },
+    ],
+    [workLabel],
+  );
 
   const panel = (id: PaneTab): HTMLAttributes<HTMLDivElement> =>
     wide
-      ? { role: 'region', 'aria-label': id === 'visual' ? 'Visual' : 'Code' }
+      ? { role: 'region', 'aria-label': id === 'visual' ? 'Visual' : workLabel }
       : { role: 'tabpanel', id: tabPanelId(PREFIX, id), 'aria-labelledby': tabId(PREFIX, id) };
   // The hidden sandbox is display: none. The hidden visual stays laid out at its real size (out of
   // flow) so the engine's measurements hold and the view does not jump when VISUAL comes back.
@@ -89,7 +98,7 @@ export function LessonPane({
         >
           {text}
         </div>
-        <Tabs tabs={TABS} value={tab} onChange={onTab} idPrefix={PREFIX} label="Pane" className="order-1 lg:hidden" />
+        <Tabs tabs={tabs} value={tab} onChange={onTab} idPrefix={PREFIX} label="Pane" className="order-1 lg:hidden" />
         <div
           {...panel('visual')}
           inert={visualHidden}
@@ -100,7 +109,7 @@ export function LessonPane({
         </div>
       </div>
       <div {...panel('code')} className={`order-3 min-w-0 lg:order-none lg:-m-2 lg:min-h-0 lg:overflow-y-auto lg:p-2 lg:pr-3 xl:col-start-3 xl:row-start-1 ${hideCode}`}>
-        <Sandbox problem={lesson} problemButton={wide || !isChallenge} />
+        {work({ wide, isChallenge })}
       </div>
     </main>
   );
