@@ -263,6 +263,36 @@ describe('sample drills', () => {
 
   it('sample copy has no em or en dashes', () => {
     const text = JSON.stringify([allSettled, testTheCache]);
-    vexpect(text).not.toMatch(/[–—]/);
+    vexpect(text).not.toMatch(/[\u2013\u2014]/);
+  });
+});
+
+describe('expect with circular values', () => {
+  const ring = (label: string) => {
+    const node: { label: string; self?: unknown } = { label };
+    node.self = node;
+    return node;
+  };
+
+  it('not.toBe on two different circular objects passes instead of overflowing', () => {
+    vexpect(() => expect(ring('a')).not.toBe(ring('a'))).not.toThrow();
+  });
+
+  it('toBe on circular objects fails with a readable message', () => {
+    const a = ring('a');
+    vexpect(() => expect(a).toBe(ring('a'))).toThrow(/same object.*\[Circular\]/);
+    vexpect(() => expect(a).not.toBe(a)).toThrow(AssertionError);
+  });
+
+  it('toEqual compares circular values by shape', () => {
+    vexpect(() => expect(ring('a')).toEqual(ring('a'))).not.toThrow();
+    vexpect(() => expect(ring('a')).toEqual(ring('b'))).toThrow(/At label: expected "b" but got "a"/);
+    const long = { next: undefined as unknown };
+    long.next = { next: long };
+    vexpect(() => expect(ring('a')).toEqual(long)).toThrow(AssertionError);
+  });
+
+  it('formats circular values as [Circular]', () => {
+    vexpect(formatValue(ring('a'))).toBe('{ label: "a", self: [Circular] }');
   });
 });

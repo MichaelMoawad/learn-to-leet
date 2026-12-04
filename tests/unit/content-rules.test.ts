@@ -7,7 +7,7 @@ import type { RecapStep } from '../../src/content/schema';
 import star from '../../src/content/interview/lessons/star-stories';
 import kanban from '../../src/content/interview/drills/kanban-board-design';
 import bug from '../../src/content/interview/drills/shipped-a-bug';
-import { checkInterviewItem, checkInterviewManifest, checkQuiz, checkSourceCopy, checkStep } from '../../scripts/content-rules';
+import { checkInterviewItem, checkInterviewManifest, checkQuiz, checkSourceCopy, checkStep, checkStructure, HASHMAP_KEY_MAX, HASHMAP_VALUE_MAX } from '../../scripts/content-rules';
 
 const source = (dir: string, slug: string) => readFileSync(new URL(`../../src/content/interview/${dir}/${slug}.ts`, import.meta.url), 'utf8');
 const clone = <T>(v: T): T => structuredClone(v);
@@ -128,13 +128,31 @@ describe('copy rules on the raw file', () => {
     return out;
   };
   it('rejects em and en dashes, comments included', () => {
-    expect(run('// a — b')).toEqual(['line 1: contains an em dash']);
-    expect(run('ok\nx – y')).toEqual(['line 2: contains an en dash']);
+    expect(run('// a \u2014 b')).toEqual(['line 1: contains an em dash']);
+    expect(run('ok\nx \u2013 y')).toEqual(['line 2: contains an en dash']);
   });
   it('rejects Leetify in any case', () => expect(run('leetify')).toEqual(['line 1: contains "Leetify"']));
   it('rejects real company names in interview files, whole words only', () => {
     expect(run('As asked at Google last year')[0]).toMatch(/names "Google"/);
     expect(run('const meta = {}; googleish')).toEqual([]);
     expect(run('Google', false)).toEqual([]);
+  });
+});
+
+describe('hash map text', () => {
+  const map = (entries: { key: string | number; value?: string | number }[]) => ({ kind: 'hashmap' as const, id: 'm', entries });
+  const run = (entries: { key: string | number; value?: string | number }[]) => {
+    const out: string[] = [];
+    checkStructure(map(entries), 'step 1', out);
+    return out;
+  };
+  it(`allows keys up to ${HASHMAP_KEY_MAX} and values up to ${HASHMAP_VALUE_MAX} characters`, () => {
+    expect(run([{ key: 'result', value: 'function' }, { key: 12, value: 3 }, { key: 'set' }])).toEqual([]);
+  });
+  it('rejects a long key or value, which would spill onto the next entry', () => {
+    const out = run([{ key: 'results', value: 'ok' }, { key: 'var', value: 'undefined' }]);
+    expect(out).toContain('step 1 hashmap "m": key "results" is longer than 6 characters');
+    expect(out).toContain('step 1 hashmap "m": value "undefined" of key "var" is longer than 8 characters');
+    expect(out).toHaveLength(2);
   });
 });

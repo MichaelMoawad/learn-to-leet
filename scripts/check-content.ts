@@ -5,13 +5,14 @@
 // through the same harness as the browser. Files are loaded from disk because import.meta.glob only
 // exists inside Vite. The slug argument may name any kind of file. The rules that need no code run
 // live in content-rules.ts, shared with the unit tests. Interview code, testing and UI workspaces
-// are run by their own checkers (SPEC 10.2), imported on demand.
+// are run by their own checkers (SPEC 10.2), imported on demand. Quiz questions with `verify: 'logs'`
+// (lesson steps and quiz workspaces) run their code through scripts/verify-logs.ts.
 // Scene bounds: every lesson's composed scenes (Leet included) must fit 480 by 480 px at scale 1
 // (SPEC 3.1 rule 4), measured with the engine's own visual/compose.ts.
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
-import type { Challenge, Json, Language, Lesson, PracticeProblem, ValueType } from '../src/content/schema.ts';
+import type { Challenge, Json, Language, Lesson, PracticeProblem, Step, ValueType } from '../src/content/schema.ts';
 import type { CodeWorkspace, InterviewItem, TestingWorkspace, UiWorkspace } from '../src/content/interview-schema.ts';
 import { allLessonSlugs } from '../src/content/modules.ts';
 import { manifest, type PracticeEntry } from '../src/content/practice/manifest.ts';
@@ -20,6 +21,7 @@ import { compareValues, jsonEqual, judge, validators } from '../src/sandbox/comp
 import { runJs } from '../src/sandbox/harness/js.ts';
 import { runPython, type PyRuntime } from '../src/sandbox/harness/python.ts';
 import { interviewModules } from '../src/content/interview/modules.ts';
+import { checkLogs } from './verify-logs.ts';
 import { checkInterviewItem, checkInterviewManifest, checkLessonSteps, checkMarkdown, eachString, EM_DASH, EN_DASH, IDENT, totalWords, words } from './content-rules.ts';
 
 const contentDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/content');
@@ -100,6 +102,27 @@ function checkLesson(lesson: Lesson, slug: string): string[] {
 }
 
 // ---------- running code ----------
+
+/** Every `verify: 'logs'` quiz in a lesson's steps or a quiz workspace, run. */
+async function checkLogQuizzes(item: { steps?: Step[]; workspace?: { kind: string } }): Promise<{ problems: string[]; count: number }> {
+  const problems: string[] = [];
+  let count = 0;
+  for (const [i, step] of (item.steps ?? []).entries()) {
+    const quiz = step.kind === 'concept' ? step.quiz : undefined;
+    if (quiz?.verify !== 'logs') continue;
+    count++;
+    problems.push(...(await checkLogs(quiz, `step ${i + 1} quiz`)));
+  }
+  const ws = item.workspace as InterviewItem['workspace'] | undefined;
+  if (ws?.kind === 'quiz') {
+    for (const [i, q] of (ws.questions ?? []).entries()) {
+      if (q.verify !== 'logs') continue;
+      count++;
+      problems.push(...(await checkLogs(q, `workspace: question ${i + 1}`)));
+    }
+  }
+  return { problems, count };
+}
 
 let pyodide: Promise<PyRuntime> | null = null;
 function getPyodide(): Promise<PyRuntime> {
@@ -430,6 +453,11 @@ async function checkFile(kind: 'lesson' | 'practice', dir: string, file: string)
       const code = await checkCode(item);
       problems.push(...code.problems);
       summary = code.summary;
+      if (kind === 'lesson') {
+        const logs = await checkLogQuizzes(item);
+        problems.push(...logs.problems);
+        if (logs.count) summary += `; ${logs.count} logs ${logs.count === 1 ? 'quiz' : 'quizzes'} run`;
+      }
     }
   } catch (e) {
     problems.push(`crashed: ${e instanceof Error ? e.message : String(e)}`);
@@ -484,6 +512,10 @@ async function checkInterviewFile(kind: 'lesson' | 'drill', dir: string, file: s
           problems.push(`the ${ws.kind} workspace checker failed: ${e instanceof Error ? e.message : String(e)}`);
         }
       }
+      if (ws?.kind === 'quiz') parts.push(`${ws.questions?.length ?? 0} questions`);
+      const logs = await checkLogQuizzes(item);
+      problems.push(...logs.problems);
+      if (logs.count) parts.push(`${logs.count} logs ${logs.count === 1 ? 'question' : 'questions'} run`);
       summary = parts.filter(Boolean).join(', ');
     }
   } catch (e) {

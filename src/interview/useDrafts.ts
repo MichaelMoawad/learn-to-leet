@@ -51,11 +51,11 @@ export function useDraftTexts(storageKey: string, keys: string[]): [Record<strin
   return [texts, write];
 }
 
-/** Rubric ticks, saved at once under the `rubric` file key as a JSON array of point ids. */
-export function useRubricTicks(storageKey: string): [Set<string>, (id: string, on: boolean) => void] {
+/** Rubric ticks, saved at once under `fileKey` (default `rubric`) as a JSON array of point ids. */
+export function useRubricTicks(storageKey: string, fileKey = 'rubric'): [Set<string>, (id: string, on: boolean) => void] {
   const setDraft = useStore((s) => s.setDraft);
   const [ticks, setTicks] = useState<Set<string>>(() => {
-    const raw = useStore.getState().drafts[storageKey]?.rubric;
+    const raw = useStore.getState().drafts[storageKey]?.[fileKey];
     try {
       const ids: unknown = raw ? JSON.parse(raw) : [];
       return new Set(Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : []);
@@ -72,9 +72,9 @@ export function useRubricTicks(storageKey: string): [Set<string>, (id: string, o
       else next.delete(id);
       current.current = next;
       setTicks(next);
-      setDraft(storageKey, 'rubric', JSON.stringify([...next]));
+      setDraft(storageKey, fileKey, JSON.stringify([...next]));
     },
-    [storageKey, setDraft],
+    [storageKey, fileKey, setDraft],
   );
   return [ticks, toggle];
 }

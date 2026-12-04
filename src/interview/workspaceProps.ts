@@ -4,6 +4,7 @@
 //   ui             -> src/interview/ui/UiWorkspaceView.tsx      (default export)
 //   design         -> src/interview/design/DesignWorkspaceView.tsx
 //   story          -> src/interview/story/StoryWorkspaceView.tsx
+//   quiz           -> src/interview/quiz/QuizWorkspaceView.tsx
 import type { Problem } from '../content/schema';
 import type { Workspace } from '../content/interview-schema';
 
@@ -14,6 +15,6 @@ export interface WorkspaceProps<W extends Workspace = Workspace> {
   title: string;
   /** For the "Problem" button, as in the LeetCode sandbox. */
   problem: Problem;
-  /** Call once when every part passes (code, testing, ui) or the user marks the self-check done (design, story). The platform calls markSolved(storageKey, 'done'). */
+  /** Call once when every part passes (code, testing, ui), the user marks the self-check done (design, story) or a quiz run reaches the pass mark (quiz). The platform calls markSolved(storageKey, 'done'). */
   onSolved(): void;
 }

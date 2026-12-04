@@ -26,11 +26,12 @@ const FILTERS: { id: KindFilter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'code', label: 'Code' },
   { id: 'browser', label: 'Browser' },
+  { id: 'quiz', label: 'Quiz' },
   { id: 'design', label: 'Design' },
   { id: 'story', label: 'Story' },
 ];
 
-const kindTone: Record<InterviewEntry['workspace'], ChipTone> = { code: 'cyan', testing: 'cyan', ui: 'magenta', design: 'violet', story: 'amber' };
+const kindTone: Record<InterviewEntry['workspace'], ChipTone> = { code: 'cyan', testing: 'cyan', ui: 'magenta', design: 'violet', story: 'amber', quiz: 'green' };
 
 /** Every ready file, loaded in the background so cards and rows can show topic, difficulty and length. */
 function useLoadedItems(): Record<string, InterviewItem> {
@@ -66,7 +67,7 @@ export default function InterviewHub() {
           <p className="label text-xs">Interview prep</p>
           <h1 className="glow-cyan mt-3 font-display text-2xl leading-none font-bold text-text sm:text-3xl">Beyond LeetCode</h1>
           <p className="mt-4 max-w-2xl text-text-dim">
-            The practical rounds: async JavaScript, building a small system as requirements change, browser coding in plain JS, design
+            The practical rounds: async JavaScript, timed React and JavaScript theory quizzes, building a small system as requirements change, browser coding in plain JS, design
             conversations, behavioural stories and AI engineering. Learn each idea step by step, then drill it.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">

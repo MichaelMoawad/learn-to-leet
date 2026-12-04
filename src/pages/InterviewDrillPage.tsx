@@ -103,7 +103,7 @@ function DrillView({ entry, drill }: { entry: InterviewEntry; drill: InterviewDr
           )}
         </div>
         <div {...panel('work')} className={`min-w-0 lg:-m-2 lg:min-h-0 lg:overflow-y-auto lg:p-2 lg:pr-3 ${hide('work')}`}>
-          <WorkspaceView workspace={drill.workspace} storageKey={storageKey} title={drill.title} problem={drill.problem} />
+          <WorkspaceView workspace={drill.workspace} storageKey={storageKey} title={drill.title} problem={drill.problem} selfCheck={drill.selfCheck} />
         </div>
       </main>
     </div>

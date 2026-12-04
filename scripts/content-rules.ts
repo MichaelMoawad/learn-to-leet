@@ -2,7 +2,7 @@
 // and synchronous: no file reads, no code runs. check-content adds the parts that run reference
 // code (LeetCode sandboxes here, interview workspaces through checkCodeWorkspace and checkUiWorkspace).
 import type { CellInput, Lesson, Pointer, RecapStep, Scene, Step, Structure } from '../src/content/schema.ts';
-import type { DesignWorkspace, InterviewItem, Part, Quiz, ScriptTest, StoryWorkspace, Workspace } from '../src/content/interview-schema.ts';
+import type { DesignWorkspace, InterviewItem, Part, Quiz, QuizWorkspace, ScriptTest, SelfCheck, StoryWorkspace, Workspace } from '../src/content/interview-schema.ts';
 import { interviewModules } from '../src/content/interview/modules.ts';
 import { composeLesson } from '../src/visual/compose.ts';
 import { scenesForLesson } from '../src/lesson/scenes.ts';
@@ -34,6 +34,14 @@ export function checkMarkdown(paras: string[], at: string, out: string[]): void 
 }
 
 // ---------- schema, size and reference rules ----------
+
+/**
+ * Hash map text limits. Entries sit 1.5 tiles (48 px) apart on screen and text is mono: keys at
+ * 12 px (7.2 px a character) and values at 10 px (6 px a character), boosted on phones. Past these
+ * lengths the text spills off its block's top face onto the next entry.
+ */
+export const HASHMAP_KEY_MAX = 6;
+export const HASHMAP_VALUE_MAX = 8;
 
 export function checkStructure(s: Structure, where: string, out: string[]): void {
   const err = (m: string) => out.push(`${where} ${s.kind} "${s.id}": ${m}`);
@@ -73,6 +81,11 @@ export function checkStructure(s: Structure, where: string, out: string[]): void
     case 'hashmap':
       if (s.entries.length > 8) err(`has ${s.entries.length} entries, max 8`);
       uniqueIds(s.entries.map((e) => String(e.key)), 'key');
+      for (const e of s.entries) {
+        const key = String(e.key);
+        if (key.length > HASHMAP_KEY_MAX) err(`key "${key}" is longer than ${HASHMAP_KEY_MAX} characters`);
+        if (e.value !== undefined && String(e.value).length > HASHMAP_VALUE_MAX) err(`value "${e.value}" of key "${key}" is longer than ${HASHMAP_VALUE_MAX} characters`);
+      }
       break;
     case 'stack':
     case 'queue':
@@ -203,6 +216,8 @@ export function checkQuiz(q: Quiz, where: string, out: string[]): void {
   if (typeof q.explain !== 'string' || !q.explain.trim()) err('explain is empty');
   else if (words(q.explain) > 40) err(`explain has ${words(q.explain)} words, max 40`);
   if (q.code !== undefined && q.code.split('\n').length > 12) err('code is longer than 12 lines');
+  if (q.verify !== undefined && q.verify !== 'logs') err(`verify "${q.verify}" must be "logs"`);
+  if (q.verify === 'logs' && !q.code?.trim()) err('verify "logs" needs code');
   checkMarkdown([q.question, q.explain], `${where} quiz`, out);
 }
 
@@ -338,8 +353,63 @@ function checkStory(ws: StoryWorkspace, out: string[]): void {
   if (!range(ws.followUps.length, 3, 5)) err(`${ws.followUps.length} follow-ups, needs 3 to 5`);
 }
 
+/** Plain text means none of the Markdown the site renders: code spans, bold, links, list markers or HTML. */
+const MARKDOWN_IN_TEXT = /`|\*\*|\[[^\]]*\]\(|^\s*[-*] |<\/?[a-z][^>]*>/i;
+
+export const QUIZ_DRILL_QUESTIONS = 10;
+
+/**
+ * A timed quiz (QuizWorkspace): exactly 10 questions in a drill (4 to 15 in a lesson), 2 to 5
+ * unique plain-text options, a valid answer, a 15 to 60 word explanation, 5 to 30 minutes and a
+ * pass mark of 50 to 100 percent. `verify: 'logs'` is run by check-content (scripts/verify-logs.ts).
+ */
+export function checkQuizWorkspace(ws: QuizWorkspace, out: string[], opts: { drill: boolean } = { drill: true }): void {
+  const err = (m: string) => out.push(`workspace: ${m}`);
+  if (!(Number.isInteger(ws.minutes) && range(ws.minutes, 5, 30))) err(`minutes ${ws.minutes} must be whole minutes, 5 to 30`);
+  if (!(Number.isInteger(ws.passPercent) && range(ws.passPercent, 50, 100))) err(`passPercent ${ws.passPercent} must be a whole number, 50 to 100`);
+  const n = Array.isArray(ws.questions) ? ws.questions.length : 0;
+  if (opts.drill ? n !== QUIZ_DRILL_QUESTIONS : !range(n, 4, 15)) err(`${n} questions, needs ${opts.drill ? `exactly ${QUIZ_DRILL_QUESTIONS}` : '4 to 15'}`);
+  (ws.questions ?? []).forEach((q, i) => {
+    const at = `question ${i + 1}`;
+    if (typeof q.question !== 'string' || !q.question.trim()) err(`${at} has no question`);
+    const options = Array.isArray(q.options) ? q.options : [];
+    if (!range(options.length, 2, 5)) err(`${at} has ${options.length} options, needs 2 to 5`);
+    if (new Set(options).size !== options.length) err(`${at} options repeat`);
+    options.forEach((o, j) => {
+      if (typeof o !== 'string' || !o.trim()) err(`${at} option ${j + 1} is empty`);
+      else if (MARKDOWN_IN_TEXT.test(o)) err(`${at} option ${j + 1} "${o}" must be plain text, no Markdown`);
+    });
+    if (!(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < options.length)) err(`${at} answer ${q.answer} is not an option index`);
+    const w = typeof q.explain === 'string' ? words(q.explain) : 0;
+    if (!range(w, 15, 60)) err(`${at} explain has ${w} words, needs 15 to 60`);
+    if (q.code !== undefined && q.code.split('\n').length > 20) err(`${at} code is longer than 20 lines`);
+    if (q.verify !== undefined && q.verify !== 'logs') err(`${at} verify "${q.verify}" must be "logs"`);
+    if (q.verify === 'logs' && !q.code?.trim()) err(`${at} verify "logs" needs code`);
+    checkMarkdown([q.question ?? '', q.explain ?? ''], `workspace ${at}`, out);
+  });
+}
+
+/** Modules whose every lesson and drill must carry a `selfCheck`. */
+export const SELF_CHECK_REQUIRED = new Set<string>(['react-js-fundamentals']);
+
+/** `selfCheck`: 4 to 8 points and 3 to 5 follow-ups, only under workspaces that show it. */
+export function checkSelfCheck(item: Pick<InterviewItem, 'module' | 'selfCheck' | 'workspace'>, out: string[]): void {
+  const sc: SelfCheck | undefined = item.selfCheck;
+  if (!sc) {
+    if (SELF_CHECK_REQUIRED.has(item.module)) out.push(`selfCheck is required in module "${item.module}"`);
+    return;
+  }
+  const kind = item.workspace?.kind;
+  if (kind === 'design' || kind === 'story') out.push(`selfCheck: a ${kind} workspace has its own rubric and follow-ups, drop selfCheck`);
+  const points = Array.isArray(sc.points) ? sc.points.length : 0;
+  const followUps = Array.isArray(sc.followUps) ? sc.followUps.length : 0;
+  if (!range(points, 4, 8)) out.push(`selfCheck: ${points} points, needs 4 to 8`);
+  if (!range(followUps, 3, 5)) out.push(`selfCheck: ${followUps} follow-ups, needs 3 to 5`);
+  if (new Set(sc.points ?? []).size !== points) out.push('selfCheck: points repeat');
+}
+
 /** The shape limits documented in interview-schema.ts. Running the code is the per-kind checker's job. */
-export function checkWorkspaceShape(ws: Workspace, out: string[]): void {
+export function checkWorkspaceShape(ws: Workspace, out: string[], opts: { drill: boolean } = { drill: true }): void {
   const err = (m: string) => out.push(`workspace: ${m}`);
   switch (ws.kind) {
     case 'code':
@@ -379,6 +449,9 @@ export function checkWorkspaceShape(ws: Workspace, out: string[]): void {
       break;
     case 'story':
       checkStory(ws, out);
+      break;
+    case 'quiz':
+      checkQuizWorkspace(ws, out, opts);
       break;
     default:
       err(`unknown workspace kind "${(ws as { kind?: string }).kind}"`);
@@ -420,7 +493,8 @@ export function checkInterviewItem(item: InterviewItem, slug: string, dirKind: '
     const lesson = interviewModules.flatMap((m) => m.items).find((i) => i.slug === item.lesson);
     if (!lesson || lesson.kind !== 'lesson') out.push(`lesson "${item.lesson}" is not an interview lesson in the manifest`);
   }
-  if (item.workspace) checkWorkspaceShape(item.workspace, out);
+  if (item.workspace) checkWorkspaceShape(item.workspace, out, { drill: item.kind === 'drill' });
+  checkSelfCheck(item, out);
 
   eachString(item, '', (s, at) => {
     if (!s.trim() && !CODE_FIELDS.test(at)) out.push(`${at}: empty string`);

@@ -64,11 +64,41 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
  * message, numbers with Object.is except that 0 equals -0.
  */
 export function firstDifference(a: unknown, b: unknown, path = ''): { path: string; actual: unknown; expected: unknown } | null {
+  return diffAt(a, b, path, [], []);
+}
+
+/**
+ * `aStack` and `bStack` hold the objects being compared on the way down, so circular values end
+ * instead of overflowing the stack: two cycles are equal when they loop back to the same depth.
+ */
+function diffAt(a: unknown, b: unknown, path: string, aStack: object[], bStack: object[]): { path: string; actual: unknown; expected: unknown } | null {
   const diff = { path, actual: a, expected: b };
   if (typeof a === 'number' && typeof b === 'number') return a === b || (Number.isNaN(a) && Number.isNaN(b)) ? null : diff;
   if (Object.is(a, b)) return null;
   if (!isObject(a) || !isObject(b)) return diff;
   if (Array.isArray(a) !== Array.isArray(b)) return diff;
+  const seenAt = aStack.indexOf(a);
+  if (seenAt !== -1) return bStack[seenAt] === b ? null : diff;
+  if (bStack.includes(b)) return diff;
+  aStack.push(a);
+  bStack.push(b);
+  try {
+    return diffObjects(a, b, path, aStack, bStack);
+  } finally {
+    aStack.pop();
+    bStack.pop();
+  }
+}
+
+function diffObjects(
+  a: Record<string, unknown>,
+  b: Record<string, unknown>,
+  path: string,
+  aStack: object[],
+  bStack: object[],
+): { path: string; actual: unknown; expected: unknown } | null {
+  const diff = { path, actual: a, expected: b };
+  const sub = (x: unknown, y: unknown, at: string) => diffAt(x, y, at, aStack, bStack);
   if (a instanceof Error || b instanceof Error) {
     return a instanceof Error && b instanceof Error && a.name === b.name && a.message === b.message ? null : diff;
   }
@@ -80,27 +110,27 @@ export function firstDifference(a: unknown, b: unknown, path = ''): { path: stri
     if (!(a instanceof Map && b instanceof Map) || a.size !== b.size) return diff;
     for (const [k, v] of b) {
       if (!a.has(k)) return diff;
-      const d = firstDifference(a.get(k), v, `${path}.get(${formatValue(k)})`);
+      const d = sub(a.get(k), v, `${path}.get(${formatValue(k)})`);
       if (d) return d;
     }
     return null;
   }
   if (a instanceof Set || b instanceof Set) {
     if (!(a instanceof Set && b instanceof Set) || a.size !== b.size) return diff;
-    for (const v of b) if (![...a].some((x) => firstDifference(x, v) === null)) return diff;
+    for (const v of b) if (![...a].some((x) => sub(x, v, path) === null)) return diff;
     return null;
   }
   if (Array.isArray(a) && Array.isArray(b)) {
     if (a.length !== b.length) return { path: `${path}.length`, actual: a.length, expected: b.length };
     for (let i = 0; i < a.length; i++) {
-      const d = firstDifference(a[i], b[i], `${path}[${i}]`);
+      const d = sub(a[i], b[i], `${path}[${i}]`);
       if (d) return d;
     }
     return null;
   }
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
   for (const k of keys) {
-    const d = firstDifference(a[k], b[k], `${path}${/^[A-Za-z_$][\w$]*$/.test(k) ? '.' + k : `[${JSON.stringify(k)}]`}`);
+    const d = sub(a[k], b[k], `${path}${/^[A-Za-z_$][\w$]*$/.test(k) ? '.' + k : `[${JSON.stringify(k)}]`}`);
     if (d) return d;
   }
   return null;

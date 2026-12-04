@@ -35,7 +35,15 @@ function InterviewLessonView({ lesson }: { lesson: InterviewLesson }) {
       lesson={lesson}
       nav={nav}
       workLabel="Work"
-      work={() => <WorkspaceView workspace={lesson.workspace} storageKey={interviewKey(lesson.slug)} title={lesson.title} problem={lesson.problem} />}
+      work={() => (
+        <WorkspaceView
+          workspace={lesson.workspace}
+          storageKey={interviewKey(lesson.slug)}
+          title={lesson.title}
+          problem={lesson.problem}
+          selfCheck={lesson.selfCheck}
+        />
+      )}
     />
   );
 }

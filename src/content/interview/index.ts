@@ -44,15 +44,16 @@ export const interviewPath = (item: Pick<InterviewManifestItem, 'slug' | 'kind'>
   item.kind === 'lesson' ? `/interview/learn/${item.slug}${step && step > 1 ? `?step=${step}` : ''}` : `/interview/drill/${item.slug}`;
 
 /** Hub filter groups: Code covers code and testing workspaces, Browser is the UI workspace. */
-export type KindFilter = 'all' | 'code' | 'browser' | 'design' | 'story';
+export type KindFilter = 'all' | 'code' | 'browser' | 'quiz' | 'design' | 'story';
 export const kindGroup: Record<WorkspaceKind, Exclude<KindFilter, 'all'>> = {
   code: 'code',
   testing: 'code',
   ui: 'browser',
   design: 'design',
   story: 'story',
+  quiz: 'quiz',
 };
-export const kindLabel: Record<WorkspaceKind, string> = { code: 'Code', testing: 'Testing', ui: 'Browser', design: 'Design', story: 'Story' };
+export const kindLabel: Record<WorkspaceKind, string> = { code: 'Code', testing: 'Testing', ui: 'Browser', design: 'Design', story: 'Story', quiz: 'Quiz' };
 
 export function getInterviewItem(slug: string): InterviewEntry | undefined {
   return interviewItems.find((i) => i.slug === slug);

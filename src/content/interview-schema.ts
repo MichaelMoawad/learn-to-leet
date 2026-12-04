@@ -5,13 +5,14 @@ import type { Difficulty, Markdown, Problem, Step } from './schema';
 
 export type InterviewModuleSlug =
   | 'async-javascript'
+  | 'react-js-fundamentals'
   | 'practical-coding'
   | 'browser-coding'
   | 'design'
   | 'behavioural'
   | 'ai-engineering';
 
-export type WorkspaceKind = 'code' | 'testing' | 'ui' | 'design' | 'story';
+export type WorkspaceKind = 'code' | 'testing' | 'ui' | 'design' | 'story' | 'quiz';
 
 interface InterviewItemBase {
   slug: string;          // unique across lessons and drills, equal to the file name
@@ -22,6 +23,16 @@ interface InterviewItemBase {
   minutes: number;
   problem: Problem;      // the prompt as an interviewer would give it. `examples` may be [] for design and story.
   workspace: Workspace;
+  /**
+   * "Check yourself" and "They might push on" under a workspace that has none of its own (code,
+   * testing, ui, quiz). Design and story workspaces carry their own rubric and follow-ups instead.
+   */
+  selfCheck?: SelfCheck;
+}
+
+export interface SelfCheck {
+  points: string[];      // 4 to 8 "I can..." statements, ticked by the user, never gating done
+  followUps: string[];   // 3 to 5 questions an interviewer would push on
 }
 
 /** A stepped lesson: the same steps, scenes and rules as a LeetCode lesson, with a workspace instead of a sandbox challenge. */
@@ -39,7 +50,7 @@ export interface InterviewDrill extends InterviewItemBase {
 
 export type InterviewItem = InterviewLesson | InterviewDrill;
 
-export type Workspace = CodeWorkspace | TestingWorkspace | UiWorkspace | DesignWorkspace | StoryWorkspace;
+export type Workspace = CodeWorkspace | TestingWorkspace | UiWorkspace | DesignWorkspace | StoryWorkspace | QuizWorkspace;
 
 /**
  * Interviews add requirements mid-question. A workspace has 1 to 4 parts; part k + 1 unlocks once
@@ -152,4 +163,33 @@ export interface Quiz {
   options: string[];     // 2 to 4
   answer: number;        // index into options
   explain: Markdown;     // shown after any answer, 40 words or fewer
+  verify?: 'logs';       // see QuizQuestion.verify
+}
+
+/**
+ * One multiple-choice question in a timed quiz set. With `verify: 'logs'`, check-content runs `code`
+ * as a classic (sloppy mode) script in Node with console, timers, queueMicrotask and structuredClone,
+ * waits for timers to settle, and requires the logged lines (each formatted like console.log, lines
+ * joined by ", ") to equal `options[answer]` exactly. An uncaught error adds its name (e.g.
+ * "TypeError") as a line. Use it on every "what does this log?" question written in plain JS.
+ */
+export interface QuizQuestion {
+  question: Markdown;
+  code?: string;         // shown in a code block; JS, TS or JSX
+  options: string[];     // 2 to 5, plain text, no Markdown
+  answer: number;        // index into options
+  explain: Markdown;     // shown right after the answer, 15 to 60 words
+  verify?: 'logs';
+}
+
+/**
+ * A timed multiple-choice set, in the style of take-home theory quizzes. The user may turn on negative
+ * marking before starting (correct +1, wrong -0.25, skipped 0) and the timer. Each answer shows the
+ * explanation at once. Done when a run finishes with at least `passPercent` of questions correct.
+ */
+export interface QuizWorkspace {
+  kind: 'quiz';
+  minutes: number;       // the timer for the whole set, e.g. 12
+  passPercent: number;   // usually 70
+  questions: QuizQuestion[]; // exactly 10 for a drill
 }
